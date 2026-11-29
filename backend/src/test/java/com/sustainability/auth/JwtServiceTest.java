@@ -2,6 +2,7 @@ package com.sustainability.auth;
 
 import com.sustainability.auth.security.JwtService;
 import com.sustainability.config.AppProperties;
+import com.sustainability.user.entity.Role;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
@@ -40,12 +41,13 @@ public class JwtServiceTest {
     }
 
     @Test
-    @DisplayName("Valid token generates correctly and validates against UserDetails")
+    @DisplayName("Valid token generates correctly with role claim and validates against UserDetails")
     void validTokenValidationSucceeds() {
-        String token = jwtService.generateToken("asha@vayu.test");
+        String token = jwtService.generateToken("asha@vayu.test", Role.ADMIN);
 
         assertThat(token).isNotBlank();
         assertThat(jwtService.extractEmail(token)).isEqualTo("asha@vayu.test");
+        assertThat(jwtService.extractRole(token)).isEqualTo("ADMIN");
         assertThat(jwtService.isTokenExpired(token)).isFalse();
         assertThat(jwtService.isTokenValid(token, userDetails)).isTrue();
     }

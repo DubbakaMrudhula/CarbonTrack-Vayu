@@ -93,10 +93,12 @@ public class EmissionFactorServiceTest {
             .id(1L)
             .category(ActivityCategory.TRANSPORTATION)
             .activityType("CAR_PETROL")
-            .displayName("Petrol Car (Medium)")
+            .displayName("Petrol car (medium)")
             .unit("km")
             .maxQuantity(new BigDecimal("5000.0000"))
             .factorKgCo2e(new BigDecimal("0.170480"))
+            .modeGroup("Car (own)")
+            .sortOrder(1)
             .active(true)
             .verified(true)
             .build();
@@ -105,22 +107,26 @@ public class EmissionFactorServiceTest {
             .id(2L)
             .category(ActivityCategory.ELECTRICITY)
             .activityType("ELECTRICITY_GRID")
-            .displayName("Grid Electricity")
+            .displayName("Grid electricity (India average)")
             .unit("kWh")
             .maxQuantity(new BigDecimal("10000.0000"))
             .factorKgCo2e(new BigDecimal("0.716000"))
+            .modeGroup("Grid electricity")
+            .sortOrder(1)
             .active(true)
             .verified(true)
             .build();
 
-        when(emissionFactorRepository.findByCategoryAndActiveTrue(ActivityCategory.TRANSPORTATION))
+        when(emissionFactorRepository.findByCategoryAndActiveTrueOrderBySortOrderAscDisplayNameAsc(ActivityCategory.TRANSPORTATION))
             .thenReturn(List.of(car));
-        when(emissionFactorRepository.findByActiveTrue())
+        when(emissionFactorRepository.findByActiveTrueOrderBySortOrderAscDisplayNameAsc())
             .thenReturn(List.of(car, grid));
 
         List<EmissionFactorResponse> transportOnly = emissionFactorService.listActiveFactors(ActivityCategory.TRANSPORTATION);
         assertThat(transportOnly).hasSize(1);
         assertThat(transportOnly.get(0).getActivityType()).isEqualTo("CAR_PETROL");
+        assertThat(transportOnly.get(0).getModeGroup()).isEqualTo("Car (own)");
+        assertThat(transportOnly.get(0).getSortOrder()).isEqualTo(1);
 
         List<EmissionFactorResponse> allActive = emissionFactorService.listActiveFactors(null);
         assertThat(allActive).hasSize(2);

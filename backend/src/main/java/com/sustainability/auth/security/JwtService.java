@@ -1,6 +1,7 @@
 package com.sustainability.auth.security;
 
 import com.sustainability.config.AppProperties;
+import com.sustainability.user.entity.Role;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jwts;
@@ -29,11 +30,17 @@ public class JwtService {
     }
 
     public String generateToken(String email) {
+        return generateToken(email, Role.USER);
+    }
+
+    public String generateToken(String email, Role role) {
         Instant now = Instant.now();
         Instant expiry = now.plusMillis(appProperties.getJwt().getExpirationMs());
+        Role effectiveRole = role != null ? role : Role.USER;
 
         return Jwts.builder()
             .subject(email)
+            .claim("role", effectiveRole.name())
             .issuedAt(Date.from(now))
             .expiration(Date.from(expiry))
             .signWith(getSigningKey(), Jwts.SIG.HS256)
@@ -46,6 +53,10 @@ public class JwtService {
 
     public String extractEmail(String token) {
         return extractClaim(token, Claims::getSubject);
+    }
+
+    public String extractRole(String token) {
+        return extractClaim(token, claims -> claims.get("role", String.class));
     }
 
     public <T> T extractClaim(String token, Function<Claims, T> claimsResolver) {
@@ -78,4 +89,3 @@ public class JwtService {
         }
     }
 }
-

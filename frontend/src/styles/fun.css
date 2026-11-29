@@ -1,0 +1,61 @@
+/* Scoped celebratory styling strictly confined to .fun-surface */
+.fun-surface {
+  background: linear-gradient(135deg, #F0FDF4 0%, #E3EDE7 100%);
+  border: 1px solid #C7DBD0;
+  border-radius: 12px;
+  padding: 20px;
+  box-shadow: 0 6px 18px rgba(22, 101, 52, 0.08);
+}
+
+:root[data-theme="dark"] .fun-surface {
+  background: linear-gradient(135deg, #142924 0%, #1B2824 100%);
+  border-color: #2E6B56;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
+}
+
+.fun-surface .fun-podium-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 12px;
+  align-items: end;
+}
+
+.fun-surface .fun-podium-step {
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.92) 0%, rgba(241, 246, 243, 0.96) 100%);
+  border: 1px solid #C7DBD0;
+  border-radius: 10px;
+  padding: 14px 12px;
+  text-align: center;
+  box-shadow: 0 4px 10px rgba(20, 41, 36, 0.06);
+}
+
+:root[data-theme="dark"] .fun-surface .fun-podium-step {
+  background: linear-gradient(180deg, rgba(27, 40, 36, 0.95) 0%, rgba(20, 30, 27, 0.98) 100%);
+  border-color: #354E46;
+  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.25);
+}
+
+.fun-surface .fun-podium-step.rank-1 {
+  min-height: 158px;
+}
+
+.fun-surface .fun-podium-step.rank-2 {
+  min-height: 132px;
+}
+
+.fun-surface .fun-podium-step.rank-3 {
+  min-height: 116px;
+}
+
+@media (max-width: 640px) {
+  .fun-surface .fun-podium-grid {
+    grid-template-columns: 1fr;
+    align-items: stretch;
+  }
+
+  .fun-surface .fun-podium-step.rank-1,
+  .fun-surface .fun-podium-step.rank-2,
+  .fun-surface .fun-podium-step.rank-3 {
+    min-height: auto;
+  }
+}

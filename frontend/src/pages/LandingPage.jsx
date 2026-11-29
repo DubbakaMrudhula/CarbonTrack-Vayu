@@ -54,9 +54,9 @@ const CATEGORIES = [
 ];
 
 export default function LandingPage() {
-  const { isAuthenticated } = useAuth();
-  const primaryTarget = isAuthenticated ? '/dashboard' : '/register';
-  const primaryLabel = isAuthenticated ? 'Open Dashboard' : 'Get Started';
+  const { isAuthenticated, isAdmin } = useAuth();
+  const primaryTarget = isAuthenticated ? (isAdmin ? '/admin' : '/dashboard') : '/register';
+  const primaryLabel = isAuthenticated ? (isAdmin ? 'Open Admin' : 'Open Dashboard') : 'Get Started';
 
   useEffect(() => {
     document.title = 'Vayu | Personal Carbon Footprint Tracker';
@@ -218,7 +218,7 @@ export default function LandingPage() {
               {CATEGORIES.map((cat) => (
                 <Link
                   key={cat.id}
-                  to={isAuthenticated ? `/log-activity?category=${cat.id}` : '/register'}
+                  to={isAuthenticated ? (isAdmin ? '/admin' : `/log-activity?category=${cat.id}`) : '/register'}
                   className="impact-tile-card"
                 >
                   <div className={`impact-tile-icon cat-icon-${cat.mod}`}>

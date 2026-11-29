@@ -35,9 +35,16 @@ axiosInstance.interceptors.response.use(
 
     if (error.response) {
       const { status, data } = error.response;
+      const isLoginRequest = error.config?.url?.includes('/auth/login');
+      const rawMessage = data?.message || `Request failed with status ${status}`;
+      const message =
+        status === 403 && !isLoginRequest
+          ? 'You do not have access to this page.'
+          : rawMessage;
+
       normalizedError = {
         status,
-        message: data?.message || `Request failed with status ${status}`,
+        message,
         fieldErrors: Array.isArray(data?.fieldErrors) ? data.fieldErrors : []
       };
 

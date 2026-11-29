@@ -5,6 +5,7 @@ import { validateEmail } from '../utils/validators';
 import InputField from '../components/common/InputField';
 import Button from '../components/common/Button';
 import Alert from '../components/common/Alert';
+import GoogleContinueButton from '../components/auth/GoogleContinueButton';
 import { VayuMark } from '../components/common/VayuIcons';
 
 export default function LoginPage() {
@@ -22,7 +23,16 @@ export default function LoginPage() {
     document.title = 'Sign in | Vayu';
   }, []);
 
-  const from = location.state?.from?.pathname || '/dashboard';
+  function resolveDestination(userData) {
+    const isAdminUser = userData?.role === 'ADMIN';
+    const requestedPath = location.state?.from?.pathname;
+    if (requestedPath) {
+      const isRequestedAdmin = requestedPath.startsWith('/admin');
+      if (isAdminUser && isRequestedAdmin) return requestedPath;
+      if (!isAdminUser && !isRequestedAdmin) return requestedPath;
+    }
+    return isAdminUser ? '/admin' : '/dashboard';
+  }
 
   function validate() {
     const e = {};
@@ -43,8 +53,8 @@ export default function LoginPage() {
     setErrors({});
     setLoading(true);
     try {
-      await login({ email: email.trim().toLowerCase(), password });
-      navigate(from, { replace: true });
+      const data = await login({ email: email.trim().toLowerCase(), password });
+      navigate(resolveDestination(data?.user), { replace: true });
     } catch (err) {
       const msg = err?.message || 'Sign in failed. Please try again.';
       setServerError(msg);
@@ -71,6 +81,16 @@ export default function LoginPage() {
         </Alert>
       )}
 
+      <GoogleContinueButton
+        disabled={loading}
+        onSuccess={(data) => navigate(resolveDestination(data?.user), { replace: true })}
+        onError={(msg) => setServerError(msg)}
+      />
+
+      <div className="auth-divider" aria-hidden="true">
+        <span>or</span>
+      </div>
+
       <form onSubmit={handleSubmit} noValidate>
         <InputField
           id="email"
@@ -85,6 +105,11 @@ export default function LoginPage() {
         <InputField
           id="password"
           label="Password"
+          labelAction={
+            <Link to="/forgot-password" className="auth-forgot-link">
+              Forgot password?
+            </Link>
+          }
           type="password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}

@@ -1,8 +1,9 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import StatusLabel from '../common/StatusLabel';
 import { CategoryIcon } from '../common/VayuIcons';
-import { formatDate, formatCO2e, formatQuantity } from '../../utils/formatters';
+import { formatDate, formatCO2e, formatQuantity, formatFactor, getLocalizedDisplayName } from '../../utils/formatters';
 
 const CATEGORY_VARIANT = {
   TRANSPORTATION: 'info',
@@ -12,6 +13,7 @@ const CATEGORY_VARIANT = {
 };
 
 export default function RecentActivities({ activities }) {
+  const { t, i18n } = useTranslation();
   if (!activities || activities.length === 0) {
     return (
       <div className="recent-activities">
@@ -43,6 +45,9 @@ export default function RecentActivities({ activities }) {
             <tr>
               <th>Activity</th>
               <th>Category</th>
+              <th className="col-right" title="kg CO2e per unit">
+                Factor
+              </th>
               <th className="col-right">CO2e (kg)</th>
               <th>Date</th>
             </tr>
@@ -56,7 +61,15 @@ export default function RecentActivities({ activities }) {
                       <CategoryIcon category={a.category} size={14} />
                     </span>
                     <div>
-                      <div className="activity-cell-title">{a.displayName || a.activityType}</div>
+                      <div className="activity-cell-title">
+                        {getLocalizedDisplayName(a, i18n.language)}
+                        {a.source === 'ROUTINE' && (
+                          <span className="source-tag">{t('activities.autoLogged')}</span>
+                        )}
+                        {a.source === 'OFFLINE_SYNC' && (
+                          <span className="source-tag">{t('activities.syncedOffline')}</span>
+                        )}
+                      </div>
                       {a.quantity !== undefined && a.unit && (
                         <div className="activity-cell-meta">
                           {formatQuantity(a.quantity)} {a.unit}
@@ -71,6 +84,7 @@ export default function RecentActivities({ activities }) {
                     status={a.category.charAt(0) + a.category.slice(1).toLowerCase()}
                   />
                 </td>
+                <td className="col-right td-strong">{formatFactor(a.factorUsed)}</td>
                 <td className="col-right td-strong">{formatCO2e(a.emissionKgCo2e)}</td>
                 <td>{formatDate(a.logDate)}</td>
               </tr>

@@ -1,12 +1,15 @@
 import React, { useEffect, useState } from 'react';
 import useAuth from '../hooks/useAuth';
 import userService from '../api/userService';
+import badgeService from '../api/badgeService';
 import InputField from '../components/common/InputField';
 import SelectField from '../components/common/SelectField';
 import Button from '../components/common/Button';
 import Alert from '../components/common/Alert';
 import Spinner from '../components/common/Spinner';
-import { UserIcon, SlidersIcon } from '../components/common/VayuIcons';
+import Vehicle3DAlert, { detectVehicleType } from '../components/common/Vehicle3DAlert';
+import BadgeMark from '../components/badges/BadgeMark';
+import { UserIcon, SlidersIcon, AwardIcon } from '../components/common/VayuIcons';
 import { formatDate, getInitials } from '../utils/formatters';
 import {
   INDIAN_STATES,
@@ -34,11 +37,15 @@ export default function ProfilePage() {
 
   const [profile, setProfile] = useState(null);
   const [profileLoading, setProfileLoading] = useState(true);
+  const [badges, setBadges] = useState([]);
 
   useEffect(() => {
     document.title = 'Profile | Vayu';
     loadProfile();
     loadPrefs();
+    badgeService.getBadges().then((res) => {
+      if (Array.isArray(res)) setBadges(res);
+    }).catch(() => {});
   }, []);
 
   async function loadProfile() {
@@ -315,6 +322,13 @@ export default function ProfilePage() {
                   />
                 </div>
 
+                {detectVehicleType({ activityType: prefs?.primaryTransport || 'METRO' }) && (
+                  <Vehicle3DAlert
+                    activityType={prefs?.primaryTransport || 'METRO'}
+                    displayName={TRANSPORT_OPTIONS.find((o) => o.value === (prefs?.primaryTransport || 'METRO'))?.label}
+                  />
+                )}
+
                 <div className="form-group">
                   <span className="form-label">Focus categories *</span>
                   <div className="checkbox-group" role="group" aria-label="Focus categories">
@@ -347,6 +361,53 @@ export default function ProfilePage() {
             </>
           )}
         </section>
+
+        {badges.length > 0 && (
+          <section className="studio-panel" style={{ marginTop: '24px' }} aria-labelledby="profile-badges-heading">
+            <div className="section-header">
+              <div className="section-heading-with-icon">
+                <span className="section-header-emblem" aria-hidden="true">
+                  <AwardIcon size={16} />
+                </span>
+                <div>
+                  <h2 id="profile-badges-heading" className="section-title">
+                    Milestone badges
+                  </h2>
+                  <p className="section-note">
+                    Platform milestones achieved across your activity ledger.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(260px, 1fr))', gap: '14px' }}>
+              {badges.map((b) => (
+                <div
+                  key={b.id || b.code}
+                  style={{
+                    padding: '12px 14px',
+                    border: '1px solid var(--color-border)',
+                    borderRadius: 'var(--radius-card)',
+                    backgroundColor: 'var(--color-surface)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '12px'
+                  }}
+                >
+                  <BadgeMark code={b.code} earned={b.earned} size={40} />
+                  <div>
+                    <div style={{ fontWeight: 600, fontSize: '13.5px', color: 'var(--color-text)' }}>
+                      {b.name}
+                    </div>
+                    <div style={{ fontSize: '11.5px', color: 'var(--color-text-muted)' }}>
+                      {b.earned ? 'Earned' : 'Locked'}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
       </div>
     </div>
   );

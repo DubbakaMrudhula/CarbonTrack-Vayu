@@ -1,7 +1,7 @@
 import React from 'react';
 import StatusLabel from '../common/StatusLabel';
 import { CategoryIcon } from '../common/VayuIcons';
-import { formatCO2e, formatQuantity, formatDate } from '../../utils/formatters';
+import { formatCO2e, formatQuantity, formatDate, formatFactor } from '../../utils/formatters';
 
 const CATEGORY_VARIANT = {
   TRANSPORTATION: 'info',
@@ -17,11 +17,18 @@ export default function EmissionResultCard({ result }) {
     emissionKgCo2e,
     quantity,
     unit,
+    factorUsed,
+    factorUnitLabel,
+    sourceName,
+    sourceYear,
     displayName,
     activityType,
     category,
     logDate
   } = result;
+
+  const hasCalculation = factorUsed !== undefined && factorUsed !== null;
+  const label = factorUnitLabel || (unit ? `kg CO2e per ${unit}` : 'kg CO2e');
 
   return (
     <div className="emission-result-card" role="region" aria-label="Emission calculation result">
@@ -62,6 +69,19 @@ export default function EmissionResultCard({ result }) {
           <dd className="emission-result-highlight">{formatCO2e(emissionKgCo2e)} kg</dd>
         </div>
       </dl>
+
+      {hasCalculation && (
+        <div className="emission-result-calc">
+          <p className="emission-result-formula">
+            {formatFactor(quantity)} {unit} x {formatFactor(factorUsed)} {label} = {formatFactor(emissionKgCo2e)} kg CO2e
+          </p>
+          {sourceName && (
+            <p className="emission-result-source">
+              Source: {sourceName}{sourceYear ? `, ${sourceYear}` : ''}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }

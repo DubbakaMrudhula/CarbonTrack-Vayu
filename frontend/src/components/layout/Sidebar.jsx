@@ -1,6 +1,8 @@
 import React from 'react';
 import { NavLink, Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import useAuth from '../../hooks/useAuth';
+import { useTheme } from '../../context/ThemeContext';
 import { getInitials } from '../../utils/formatters';
 import {
   VayuMark,
@@ -11,74 +13,109 @@ import {
   TargetIcon,
   BarChartIcon,
   AwardIcon,
+  ShieldCheckIcon,
+  CalendarIcon,
+  SlidersIcon,
   UserIcon,
-  SettingsIcon
+  UsersIcon,
+  SettingsIcon,
+  SunIcon,
+  MoonIcon
 } from '../common/VayuIcons';
 
-const NAV_GROUPS = [
-  {
-    title: 'Core',
-    items: [
-      {
-        path: '/dashboard',
-        label: 'Dashboard',
-        icon: <LayoutDashboardIcon size={16} className="sidebar-icon" />
-      },
-      {
-        path: '/log-activity',
-        label: 'Activity Logging',
-        icon: <PlusCircleIcon size={16} className="sidebar-icon" />
-      },
-      {
-        path: '/my-activities',
-        label: 'My Activities',
-        icon: <ListIcon size={16} className="sidebar-icon" />
-      }
-    ]
-  },
-  {
-    title: 'Roadmap',
-    items: [
-      {
-        path: '/goals',
-        label: 'Goals',
-        soon: true,
-        icon: <TargetIcon size={16} className="sidebar-icon" />
-      },
-      {
-        path: '/insights',
-        label: 'Insights',
-        soon: true,
-        icon: <BarChartIcon size={16} className="sidebar-icon" />
-      },
-      {
-        path: '/leaderboard',
-        label: 'Leaderboard',
-        soon: true,
-        icon: <AwardIcon size={16} className="sidebar-icon" />
-      }
-    ]
-  },
-  {
-    title: 'Account',
-    items: [
-      {
-        path: '/profile',
-        label: 'Profile',
-        icon: <UserIcon size={16} className="sidebar-icon" />
-      },
-      {
-        path: '/settings',
-        label: 'Settings',
-        icon: <SettingsIcon size={16} className="sidebar-icon" />
-      }
-    ]
-  }
-];
-
 export default function Sidebar({ isOpen, onClose }) {
+  const { t } = useTranslation();
   const { user } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
   const initials = user ? getInitials(user.name) : '?';
+
+  const navGroups = [
+    {
+      title: t('nav.track'),
+      items: [
+        {
+          path: '/dashboard',
+          label: t('nav.dashboard'),
+          icon: <LayoutDashboardIcon size={16} className="sidebar-icon" />
+        },
+        {
+          path: '/log-activity',
+          label: t('nav.activityLogging'),
+          icon: <PlusCircleIcon size={16} className="sidebar-icon" />
+        },
+        {
+          path: '/my-activities',
+          label: t('nav.myActivities'),
+          icon: <ListIcon size={16} className="sidebar-icon" />
+        },
+        {
+          path: '/routines',
+          label: t('nav.routines'),
+          icon: <CalendarIcon size={16} className="sidebar-icon" />
+        }
+      ]
+    },
+    {
+      title: t('nav.plan'),
+      items: [
+        {
+          path: '/analytics',
+          label: t('nav.analytics'),
+          icon: <BarChartIcon size={16} className="sidebar-icon" />
+        },
+        {
+          path: '/planner',
+          label: t('nav.planner'),
+          icon: <SlidersIcon size={16} className="sidebar-icon" />
+        },
+        {
+          path: '/recommendations',
+          label: t('nav.recommendations'),
+          icon: <AwardIcon size={16} className="sidebar-icon" />
+        },
+        {
+          path: '/goals',
+          label: t('nav.goals'),
+          icon: <TargetIcon size={16} className="sidebar-icon" />
+        },
+        {
+          path: '/badges',
+          label: t('nav.badges'),
+          icon: <ShieldCheckIcon size={16} className="sidebar-icon" />
+        }
+      ]
+    },
+    {
+      title: t('nav.communityGroup'),
+      items: [
+        {
+          path: '/leaderboard',
+          label: t('nav.leaderboard'),
+          icon: <AwardIcon size={16} className="sidebar-icon" />
+        },
+        {
+          path: '/organization',
+          label: t('nav.organization'),
+          icon: <UsersIcon size={16} className="sidebar-icon" />
+        }
+      ]
+    },
+    {
+      title: t('nav.account'),
+      items: [
+        {
+          path: '/profile',
+          label: t('nav.profile'),
+          icon: <UserIcon size={16} className="sidebar-icon" />
+        },
+        {
+          path: '/settings',
+          label: t('nav.settings'),
+          icon: <SettingsIcon size={16} className="sidebar-icon" />
+        }
+      ]
+    }
+  ];
 
   return (
     <>
@@ -109,12 +146,12 @@ export default function Sidebar({ isOpen, onClose }) {
             onClick={onClose}
           >
             <PlusIcon size={15} />
-            <span>Log activity</span>
+            <span>{t('nav.logActivity')}</span>
           </Link>
         </div>
 
         <nav className="sidebar-scroll" aria-label="Main navigation">
-          {NAV_GROUPS.map((group) => (
+          {navGroups.map((group) => (
             <div key={group.title} className="sidebar-group">
               <span className="sidebar-group-label">{group.title}</span>
               <ul className="sidebar-nav" role="list">
@@ -131,7 +168,7 @@ export default function Sidebar({ isOpen, onClose }) {
                         {item.icon}
                       </span>
                       <span className="sidebar-link-label">{item.label}</span>
-                      {item.soon && <span className="sidebar-soon-tag">Soon</span>}
+                      {item.soon && <span className="sidebar-soon-tag">{t('nav.soon')}</span>}
                     </NavLink>
                   </li>
                 ))}
@@ -141,6 +178,20 @@ export default function Sidebar({ isOpen, onClose }) {
         </nav>
 
         <div className="sidebar-footer">
+          <button
+            type="button"
+            className="sidebar-theme-toggle"
+            onClick={toggleTheme}
+            aria-pressed={isDark}
+            aria-label={isDark ? t('common.lightMode') : t('common.darkMode')}
+          >
+            <span className="sidebar-theme-toggle-left">
+              {isDark ? <SunIcon size={15} /> : <MoonIcon size={15} />}
+              <span>{isDark ? t('common.lightMode') : t('common.darkMode')}</span>
+            </span>
+            <span className="sidebar-theme-state">{isDark ? 'Dark' : 'Light'}</span>
+          </button>
+
           <Link to="/profile" className="sidebar-user-card" onClick={onClose}>
             <span className="sidebar-user-avatar" aria-hidden="true">
               {initials}

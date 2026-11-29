@@ -12,7 +12,7 @@ const BASE_URL = 'http://localhost:8080/api';
 
 function renderActivityLoggingPage() {
   localStorage.setItem('vayu_token', 'mock-jwt-token');
-  localStorage.setItem('vayu_user', JSON.stringify({ id: 1, name: 'Asha Sharma', email: 'asha@vayu.test' }));
+  localStorage.setItem('vayu_user', JSON.stringify({ id: 1, name: 'Asha Sharma', email: 'asha@vayu.test', role: 'USER' }));
   return render(
     <MemoryRouter>
       <AuthProvider>
@@ -23,20 +23,20 @@ function renderActivityLoggingPage() {
 }
 
 describe('ActivityLoggingPage', () => {
-  it('renders forms for all four categories across tabs using backend factors and user currency', async () => {
+  it('renders grouped ModeSelectorForm across all four tabs including Electricity and energy', async () => {
     const user = userEvent.setup();
     renderActivityLoggingPage();
 
-    expect(await screen.findByLabelText(/transport mode/i)).toBeInTheDocument();
+    expect(await screen.findByLabelText(/group/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/activity type/i)).toBeDisabled();
 
-    await user.click(screen.getByRole('tab', { name: /electricity/i }));
-    expect(screen.getByLabelText(/energy source/i)).toBeInTheDocument();
+    await user.click(screen.getByRole('tab', { name: /electricity and energy/i }));
+    expect(screen.getByLabelText(/group/i)).toHaveValue('');
 
     await user.click(screen.getByRole('tab', { name: /food/i }));
-    expect(screen.getByLabelText(/meal type/i)).toBeInTheDocument();
+    expect(screen.getByLabelText(/group/i)).toHaveValue('');
 
     await user.click(screen.getByRole('tab', { name: /shopping/i }));
-    expect(screen.getByLabelText(/product category/i)).toBeInTheDocument();
     expect(screen.getByLabelText(/spend amount \(INR\)/i)).toBeInTheDocument();
   });
 
@@ -44,27 +44,29 @@ describe('ActivityLoggingPage', () => {
     const user = userEvent.setup();
     renderActivityLoggingPage();
 
-    await screen.findByLabelText(/transport mode/i);
+    await screen.findByLabelText(/group/i);
     await user.click(screen.getByRole('button', { name: /log activity/i }));
 
-    expect(await screen.findByText('Please select a transport mode.')).toBeInTheDocument();
-    expect(screen.getByText('Distance is required.')).toBeInTheDocument();
+    expect(await screen.findByText('Please select a group.')).toBeInTheDocument();
+    expect(screen.getByText('Please select an activity type.')).toBeInTheDocument();
+    expect(screen.getByText('Quantity is required.')).toBeInTheDocument();
 
-    await user.selectOptions(screen.getByLabelText(/transport mode/i), 'CAR_PETROL');
+    await user.selectOptions(screen.getByLabelText(/group/i), 'Car (own)');
+    await user.selectOptions(screen.getByLabelText(/activity type/i), 'CAR_PETROL');
     await user.type(screen.getByLabelText(/distance \(km\)/i), '-10');
     await user.click(screen.getByRole('button', { name: /log activity/i }));
 
-    expect(await screen.findByText('Distance must be a positive number.')).toBeInTheDocument();
+    expect(await screen.findByText('Quantity must be a positive number.')).toBeInTheDocument();
   });
 
   it('displays backend calculated CO2e and resets form on successful submit', async () => {
     const user = userEvent.setup();
     renderActivityLoggingPage();
 
-    const modeSelect = await screen.findByLabelText(/transport mode/i);
-    await user.selectOptions(modeSelect, 'CAR_PETROL');
-    const distanceInput = screen.getByLabelText(/distance \(km\)/i);
-    await user.type(distanceInput, '50');
+    const groupSelect = await screen.findByLabelText(/group/i);
+    await user.selectOptions(groupSelect, 'Car (own)');
+    await user.selectOptions(screen.getByLabelText(/activity type/i), 'CAR_PETROL');
+    await user.type(screen.getByLabelText(/distance \(km\)/i), '50');
     await user.click(screen.getByRole('button', { name: /log activity/i }));
 
     expect(await screen.findByText('Activity logged successfully.')).toBeInTheDocument();
@@ -72,7 +74,7 @@ describe('ActivityLoggingPage', () => {
     expect(screen.getByText('8.5240 kg')).toBeInTheDocument();
 
     await waitFor(() => {
-      expect(screen.getByLabelText(/transport mode/i)).toHaveValue('');
+      expect(screen.getByLabelText(/group/i)).toHaveValue('');
     });
   });
 
@@ -94,7 +96,8 @@ describe('ActivityLoggingPage', () => {
     const user = userEvent.setup();
     renderActivityLoggingPage();
 
-    await user.selectOptions(await screen.findByLabelText(/transport mode/i), 'CAR_PETROL');
+    await user.selectOptions(await screen.findByLabelText(/group/i), 'Car (own)');
+    await user.selectOptions(screen.getByLabelText(/activity type/i), 'CAR_PETROL');
     await user.type(screen.getByLabelText(/distance \(km\)/i), '120');
     await user.click(screen.getByRole('button', { name: /log activity/i }));
 
@@ -103,4 +106,3 @@ describe('ActivityLoggingPage', () => {
     expect(screen.getByLabelText(/distance \(km\)/i)).toHaveValue(120);
   });
 });
-

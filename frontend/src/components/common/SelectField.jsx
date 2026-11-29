@@ -12,9 +12,18 @@ export default function SelectField({
   required = false,
   disabled = false,
   className = '',
+  selectClassName = '',
   ...props
 }) {
   const selectId = id || (label ? label.toLowerCase().replace(/\s+/g, '-') : undefined);
+  const combinedSelectClass = [
+    'form-select',
+    selectClassName,
+    className.includes('select-scrollable') ? 'select-scrollable' : '',
+    error ? 'has-error' : ''
+  ]
+    .filter(Boolean)
+    .join(' ');
 
   return (
     <div className={`form-group ${className}`}>
@@ -29,7 +38,7 @@ export default function SelectField({
         onChange={onChange}
         required={required}
         disabled={disabled}
-        className={`form-select ${error ? 'has-error' : ''}`}
+        className={combinedSelectClass}
         aria-invalid={error ? 'true' : 'false'}
         aria-describedby={error ? `${selectId}-error` : hint ? `${selectId}-hint` : undefined}
         {...props}

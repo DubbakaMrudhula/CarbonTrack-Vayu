@@ -2,8 +2,6 @@ package com.sustainability.user;
 
 import com.sustainability.user.dto.ChangePasswordRequest;
 import com.sustainability.user.dto.DeleteAccountRequest;
-import com.sustainability.user.dto.UpdateUserRequest;
-import com.sustainability.user.dto.UserProfileResponse;
 import com.sustainability.user.dto.UserPreferencesRequest;
 import com.sustainability.user.dto.UserPreferencesResponse;
 import com.sustainability.user.entity.Role;

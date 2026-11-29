@@ -51,7 +51,7 @@ describe('DashboardPage', () => {
     expect(screen.getByRole('link', { name: /log your first activity/i })).toBeInTheDocument();
   });
 
-  it('renders populated stats, category totals, and recent activities from backend', async () => {
+  it('renders basic daily stats, category totals, recent activities, and navigation links', async () => {
     renderDashboardPage();
 
     expect(await screen.findByText('Welcome, Asha Sharma')).toBeInTheDocument();
@@ -61,6 +61,7 @@ describe('DashboardPage', () => {
     expect(screen.getByText('8.5240 kg')).toBeInTheDocument();
     expect(screen.getByText('Grid Electricity (India Average)')).toBeInTheDocument();
     expect(screen.getByText('Petrol Car (Medium)')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /full analytics/i })).toHaveAttribute('href', '/analytics');
+    expect(screen.getByRole('link', { name: /ai recommendations/i })).toHaveAttribute('href', '/recommendations');
   });
 });
-

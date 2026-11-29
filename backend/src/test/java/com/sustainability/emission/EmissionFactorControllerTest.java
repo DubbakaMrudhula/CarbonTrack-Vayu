@@ -13,9 +13,9 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import java.math.BigDecimal;
@@ -34,28 +34,34 @@ public class EmissionFactorControllerTest {
     @Autowired
     private MockMvc mockMvc;
 
-    @MockBean
+    @MockitoBean
     private EmissionFactorService emissionFactorService;
 
-    @MockBean
+    @MockitoBean
     private JwtService jwtService;
 
-    @MockBean
+    @MockitoBean
     private JwtAuthenticationFilter jwtAuthenticationFilter;
 
-    @MockBean
+    @MockitoBean
     private AuthEntryPoint authEntryPoint;
 
     @Test
     @WithMockUser(username = "asha@vayu.test")
-    @DisplayName("GET /api/emission-factors returns all active factors without internal source fields")
+    @DisplayName("GET /api/emission-factors returns active factors without internal admin flags")
     void getAllActiveFactorsReturns200() throws Exception {
         EmissionFactorResponse elec = EmissionFactorResponse.builder()
             .activityType("ELECTRICITY_GRID")
-            .displayName("Grid Electricity (India Average)")
+            .displayName("Grid electricity (India average)")
             .category(ActivityCategory.ELECTRICITY)
             .unit("kWh")
+            .factorKgCo2e(new BigDecimal("0.716000"))
             .maxQuantity(new BigDecimal("10000.0000"))
+            .modeGroup("Grid electricity")
+            .sortOrder(1)
+            .sourceName("CEA CO2 Baseline Database")
+            .sourceYear("2023")
+            .sourceUrl("https://cea.nic.in")
             .build();
 
         when(emissionFactorService.listActiveFactors(null)).thenReturn(List.of(elec));
@@ -64,7 +70,12 @@ public class EmissionFactorControllerTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$[0].activityType").value("ELECTRICITY_GRID"))
             .andExpect(jsonPath("$[0].unit").value("kWh"))
-            .andExpect(jsonPath("$[0].sourceUrl").doesNotExist())
+            .andExpect(jsonPath("$[0].modeGroup").value("Grid electricity"))
+            .andExpect(jsonPath("$[0].sortOrder").value(1))
+            .andExpect(jsonPath("$[0].factorKgCo2e").value(0.716000))
+            .andExpect(jsonPath("$[0].sourceName").value("CEA CO2 Baseline Database"))
+            .andExpect(jsonPath("$[0].sourceYear").value("2023"))
+            .andExpect(jsonPath("$[0].sourceUrl").value("https://cea.nic.in"))
             .andExpect(jsonPath("$[0].verified").doesNotExist())
             .andExpect(jsonPath("$[0].active").doesNotExist());
     }
@@ -75,10 +86,12 @@ public class EmissionFactorControllerTest {
     void getFactorsFilteredByCategoryReturns200() throws Exception {
         EmissionFactorResponse car = EmissionFactorResponse.builder()
             .activityType("CAR_PETROL")
-            .displayName("Petrol Car (Medium)")
+            .displayName("Petrol car (medium)")
             .category(ActivityCategory.TRANSPORTATION)
             .unit("km")
             .maxQuantity(new BigDecimal("5000.0000"))
+            .modeGroup("Car (own)")
+            .sortOrder(1)
             .build();
 
         when(emissionFactorService.listActiveFactors(ActivityCategory.TRANSPORTATION))

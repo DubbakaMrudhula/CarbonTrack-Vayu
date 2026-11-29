@@ -1,0 +1,561 @@
+/* Badges Vault Page Styles
+ * Solid fills, Vayu green palette, 120ms transitions, 3px/4px/6px radii only.
+ */
+
+.badges-vault-hero {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 24px;
+  align-items: center;
+  padding: 24px 28px;
+  background-color: var(--color-green-800, #1D3A33);
+  color: #FFFFFF;
+  border-radius: 6px;
+  margin-bottom: 24px;
+  border: 1px solid #163029;
+}
+
+.badges-hero-ring-wrap {
+  position: relative;
+  width: 112px;
+  height: 112px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.badges-hero-ring-svg {
+  transform: rotate(-90deg);
+}
+
+.badges-hero-ring-track {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.16);
+  stroke-width: 7;
+}
+
+.badges-hero-ring-fill {
+  fill: none;
+  stroke: #86EFAC;
+  stroke-width: 7;
+  stroke-linecap: butt;
+  transition: stroke-dashoffset 280ms ease;
+}
+
+.badges-hero-ring-center {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.badges-hero-ring-count {
+  font-size: 22px;
+  font-weight: 700;
+  line-height: 1.1;
+  color: #FFFFFF;
+}
+
+.badges-hero-ring-sub {
+  font-size: 11px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #D1FAE5;
+  margin-top: 2px;
+}
+
+.badges-hero-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.badges-rank-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 3px 9px;
+  border-radius: 3px;
+  background-color: #2E6B56;
+  color: #F1F6F3;
+  font-size: 11.5px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.badges-hero-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.badges-hero-desc {
+  margin: 0;
+  font-size: 13.5px;
+  color: #D7E5DE;
+  line-height: 1.5;
+  max-width: 560px;
+}
+
+.badges-hero-spotlight {
+  background-color: #24483F;
+  border: 1px solid #356357;
+  border-radius: 6px;
+  padding: 14px 16px;
+  min-width: 240px;
+  max-width: 290px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.badges-spotlight-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #A7F3D0;
+}
+
+.badges-spotlight-name {
+  font-size: 14.5px;
+  font-weight: 700;
+  color: #FFFFFF;
+}
+
+.badges-spotlight-meta {
+  font-size: 12px;
+  color: #D7E5DE;
+  line-height: 1.4;
+}
+
+.badges-spotlight-action {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 7px 12px;
+  border-radius: 4px;
+  background-color: #F1F6F3;
+  color: #1D3A33;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-decoration: none;
+  border: 1px solid transparent;
+  transition: background-color 120ms ease;
+}
+
+.badges-spotlight-action:hover {
+  background-color: #FFFFFF;
+}
+
+/* Filter & Sort Toolbar */
+.badges-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 14px 18px;
+  margin-bottom: 20px;
+}
+
+.badges-toolbar-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.badges-category-btn {
+  padding: 6px 11px;
+  font-size: 12.5px;
+  font-weight: 500;
+  border-radius: 4px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.badges-category-btn:hover {
+  border-color: var(--color-green-700, #1D3A33);
+  color: var(--color-text);
+}
+
+.badges-category-btn.active {
+  background-color: var(--color-green-50, #F1F6F3);
+  border-color: var(--color-green-700, #1D3A33);
+  color: var(--color-green-800, #1D3A33);
+  font-weight: 600;
+}
+
+/* Interactive Cards Grid */
+.badges-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+  gap: 18px;
+  margin-bottom: 28px;
+}
+
+.badge-vault-card {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  cursor: pointer;
+  text-align: left;
+  transition: transform 120ms ease, border-color 120ms ease, background-color 120ms ease;
+}
+
+.badge-vault-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--color-green-700, #2E6B56);
+}
+
+.badge-vault-card:focus-visible {
+  outline: 2px solid var(--color-green-700, #1D3A33);
+  outline-offset: 2px;
+}
+
+.badge-vault-card.earned {
+  border-color: #9BC1AF;
+  background-color: #FAFCFB;
+}
+
+.badge-vault-card.pinned {
+  border-width: 2px;
+  border-color: var(--color-green-800, #1D3A33);
+}
+
+.badge-card-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.badge-card-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.badge-tier-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 3px;
+  background-color: var(--color-surface-subtle);
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.badge-status-tag {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 3px;
+  letter-spacing: 0.02em;
+}
+
+.badge-status-tag.unlocked {
+  background-color: #DCFCE7;
+  color: #166534;
+  border: 1px solid #86EFAC;
+}
+
+.badge-status-tag.locked {
+  background-color: var(--color-surface-subtle);
+  color: var(--color-text-muted);
+  border: 1px solid var(--color-border);
+}
+
+.badge-pin-btn {
+  padding: 4px 8px;
+  font-size: 11.5px;
+  font-weight: 600;
+  border-radius: 4px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  color: var(--color-text-muted);
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease, border-color 120ms ease;
+}
+
+.badge-pin-btn:hover {
+  border-color: var(--color-green-700, #2E6B56);
+  color: var(--color-green-800, #1D3A33);
+}
+
+.badge-pin-btn.active {
+  background-color: var(--color-green-800, #1D3A33);
+  border-color: var(--color-green-800, #1D3A33);
+  color: #FFFFFF;
+}
+
+.badge-card-body {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.badge-emblem-ring {
+  position: relative;
+  width: 76px;
+  height: 76px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.badge-emblem-ring-svg {
+  position: absolute;
+  inset: 0;
+  transform: rotate(-90deg);
+}
+
+.badge-card-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.badge-card-title {
+  margin: 0 0 4px 0;
+  font-size: 15.5px;
+  font-weight: 700;
+  color: var(--color-text);
+}
+
+.badge-card-desc {
+  margin: 0;
+  font-size: 12.5px;
+  color: var(--color-text-muted);
+  line-height: 1.45;
+}
+
+.badge-card-progress {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.badge-progress-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.badge-progress-bar-bg {
+  height: 7px;
+  width: 100%;
+  background-color: var(--color-surface-subtle);
+  border-radius: 3px;
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+}
+
+.badge-progress-bar-fill {
+  height: 100%;
+  background-color: var(--color-green-700, #2E6B56);
+  transition: width 220ms ease;
+}
+
+.badge-progress-bar-fill.earned {
+  background-color: #166534;
+}
+
+.badge-card-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding-top: 10px;
+  border-top: 1px solid var(--color-border);
+  font-size: 12px;
+  color: var(--color-text-muted);
+}
+
+.badge-inspect-hint {
+  font-weight: 600;
+  color: var(--color-green-800, #1D3A33);
+}
+
+/* Milestone Journey Timeline */
+.badges-journey-panel {
+  padding: 20px 24px;
+}
+
+.badges-journey-track {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.badges-journey-node {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  gap: 8px;
+  padding: 14px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--color-border);
+  background-color: var(--color-surface);
+  cursor: pointer;
+  transition: border-color 120ms ease, background-color 120ms ease, transform 120ms ease;
+}
+
+.badges-journey-node:hover {
+  border-color: var(--color-green-700, #2E6B56);
+  transform: translateY(-2px);
+}
+
+.badges-journey-node.earned {
+  background-color: var(--color-green-50, #F1F6F3);
+  border-color: #9BC1AF;
+}
+
+.badges-journey-step {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--color-text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.badges-journey-name {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-text);
+  line-height: 1.3;
+}
+
+.badges-journey-pct {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--color-green-800, #1D3A33);
+}
+
+/* Badge Detail Modal Content */
+.badge-modal-body {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.badge-modal-showcase {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  padding: 16px;
+  border-radius: 6px;
+  background-color: var(--color-green-50, #F1F6F3);
+  border: 1px solid var(--color-green-200, #C8DED3);
+}
+
+.badge-modal-steps {
+  margin: 0;
+  padding-left: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 13px;
+  color: var(--color-text-muted);
+  line-height: 1.45;
+}
+
+.badge-modal-actions {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding-top: 12px;
+  border-top: 1px solid var(--color-border);
+}
+
+@media (max-width: 960px) {
+  .badges-vault-hero {
+    grid-template-columns: 1fr;
+    text-align: left;
+  }
+
+  .badges-hero-spotlight {
+    max-width: 100%;
+  }
+
+  .badges-journey-track {
+    grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  }
+}
+
+
+/* Dark mode overrides for Badges Vault */
+:root[data-theme="dark"] .badges-vault-hero {
+  background-color: #132721;
+  border-color: #24473C;
+}
+
+:root[data-theme="dark"] .badges-hero-spotlight {
+  background-color: #1B362E;
+  border-color: #2D564A;
+}
+
+:root[data-theme="dark"] .badges-spotlight-action {
+  background-color: #34D399;
+  color: #0D1412;
+}
+
+:root[data-theme="dark"] .badges-spotlight-action:hover {
+  background-color: #6EE7B7;
+}
+
+:root[data-theme="dark"] .badge-vault-card.earned {
+  background-color: #162620;
+  border-color: #2E6B56;
+}
+
+:root[data-theme="dark"] .badge-vault-card.pinned {
+  border-color: #34D399;
+}
+
+:root[data-theme="dark"] .badge-status-tag.unlocked {
+  background-color: #143326;
+  color: #86EFAC;
+  border-color: #2E6B56;
+}
+
+:root[data-theme="dark"] .badge-pin-btn.active {
+  background-color: #166534;
+  border-color: #166534;
+  color: #FFFFFF;
+}
+
+:root[data-theme="dark"] .badges-journey-node.earned {
+  background-color: #162822;
+  border-color: #2E6B56;
+}
+
+:root[data-theme="dark"] .badge-modal-showcase {
+  background-color: #162822;
+  border-color: #274A3E;
+}

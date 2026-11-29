@@ -2,10 +2,9 @@ package com.sustainability.user.entity;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EntityListeners;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
 import jakarta.persistence.FetchType;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
@@ -43,10 +42,17 @@ public class User {
     @Column(nullable = false, unique = true)
     private String email;
 
-    @Column(name = "password_hash", nullable = false)
+    @Column(name = "password_hash", nullable = true)
     private String passwordHash;
 
-    @Enumerated(EnumType.STRING)
+    @Column(name = "auth_provider", nullable = false, length = 32)
+    @Builder.Default
+    private String authProvider = "LOCAL";
+
+    @Column(name = "google_subject")
+    private String googleSubject;
+
+    @Convert(converter = RoleConverter.class)
     @Column(nullable = false, length = 32)
     @Builder.Default
     private Role role = Role.USER;

@@ -1,21 +1,29 @@
-import React, { useEffect, useState } from 'react';
-import { Link, useSearchParams } from 'react-router-dom';
+import React, { useEffect, useState, useMemo, useContext } from 'react';
+import { Link, useSearchParams, useLocation } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { AuthContext } from '../context/AuthContext';
 import CategoryTabs from '../components/activity/CategoryTabs';
 import TransportForm from '../components/activity/TransportForm';
 import ElectricityForm from '../components/activity/ElectricityForm';
 import FoodForm from '../components/activity/FoodForm';
 import ShoppingForm from '../components/activity/ShoppingForm';
 import EmissionResultCard from '../components/activity/EmissionResultCard';
+import QuickLogBar from '../components/routines/QuickLogBar';
 import Alert from '../components/common/Alert';
 import Spinner from '../components/common/Spinner';
-import { CategoryIcon } from '../components/common/VayuIcons';
+import { CategoryIcon, TargetIcon, ShieldCheckIcon } from '../components/common/VayuIcons';
 import emissionFactorService from '../api/emissionFactorService';
 import activityService from '../api/activityService';
+import goalService from '../api/goalService';
+import badgeService from '../api/badgeService';
 import userService from '../api/userService';
+import { getLocalizedDisplayName } from '../utils/formatters';
+import { enqueuePendingActivity, generateClientRequestId } from '../offline/queue';
+import { isNetworkError } from '../offline/syncService';
 
 const TABS = [
   { id: 'TRANSPORTATION', label: 'Transportation' },
-  { id: 'ELECTRICITY', label: 'Electricity' },
+  { id: 'ELECTRICITY', label: 'Electricity and energy' },
   { id: 'FOOD', label: 'Food' },
   { id: 'SHOPPING', label: 'Shopping' }
 ];
@@ -23,8 +31,13 @@ const TABS = [
 const VALID_TAB_IDS = new Set(TABS.map((t) => t.id));
 
 export default function ActivityLoggingPage() {
+  const { t, i18n } = useTranslation();
+  const auth = useContext(AuthContext);
+  const user = auth?.user || null;
+  const location = useLocation();
+  const prefill = location.state?.prefill || null;
   const [searchParams] = useSearchParams();
-  const initialCategory = searchParams.get('category');
+  const initialCategory = prefill?.category || searchParams.get('category');
   const [activeTab, setActiveTab] = useState(
     VALID_TAB_IDS.has(initialCategory) ? initialCategory : 'TRANSPORTATION'
   );
@@ -38,6 +51,39 @@ export default function ActivityLoggingPage() {
   const [fieldErrors, setFieldErrors] = useState({});
   const [submitResult, setSubmitResult] = useState(null);
   const [successMessage, setSuccessMessage] = useState('');
+  const [liveFeedback, setLiveFeedback] = useState(null);
+
+  async function loadLiveFeedback() {
+    try {
+      const [activeRes, badgesRes] = await Promise.all([
+        goalService.getActiveGoal().catch(() => null),
+        badgeService.getBadges().catch(() => [])
+      ]);
+
+      let activeGoal = null;
+      let goalProgress = null;
+      if (activeRes && activeRes.goal) {
+        activeGoal = activeRes.goal;
+        goalProgress = activeRes;
+      } else if (activeRes && activeRes.id) {
+        activeGoal = activeRes;
+        goalProgress = await goalService.getGoalProgress(activeRes.id).catch(() => null);
+      }
+
+      const badgeList = Array.isArray(badgesRes) ? badgesRes : [];
+      const earnedBadges = badgeList.filter((b) => b.earned);
+      const firstActivityBadge = badgeList.find((b) => b.code === 'FIRST_ACTIVITY') || null;
+      setLiveFeedback({
+        activeGoal,
+        goalProgress,
+        earnedBadges,
+        totalBadges: badgeList.length,
+        firstActivityBadge
+      });
+    } catch {
+      // Non-blocking feedback panel
+    }
+  }
 
   useEffect(() => {
     document.title = 'Activity Logging | Vayu';
@@ -80,12 +126,33 @@ export default function ActivityLoggingPage() {
     setFieldErrors({});
     setSubmitResult(null);
     setSuccessMessage('');
+    const clientRequestId = generateClientRequestId();
+    const requestPayload = { ...payload, clientRequestId };
     try {
-      const result = await activityService.createActivity(payload);
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        const offlineErr = new Error('Offline');
+        offlineErr.status = 0;
+        throw offlineErr;
+      }
+      const result = await activityService.createActivity(requestPayload);
       setSubmitResult(result);
       setSuccessMessage('Activity logged successfully.');
+      window.dispatchEvent(new CustomEvent('vayu:activity-logged'));
+      await loadLiveFeedback();
       return true;
     } catch (err) {
+      if (isNetworkError(err) && user?.id && user?.role !== 'ADMIN') {
+        const matched = (factorsByCategory[payload.category] || []).find(
+          (f) => f.activityType === payload.activityType
+        );
+        await enqueuePendingActivity({
+          userId: user.id,
+          payload: requestPayload,
+          displayName: matched ? getLocalizedDisplayName(matched, i18n.language) : payload.activityType
+        });
+        setSuccessMessage(t('activity.savedOffline'));
+        return true;
+      }
       const msg = err?.message || 'Failed to log activity.';
       setSubmitError(msg);
       if (err?.fieldErrors && Array.isArray(err.fieldErrors)) {
@@ -102,18 +169,38 @@ export default function ActivityLoggingPage() {
   }
 
   const currentFactors = factorsByCategory[activeTab] || [];
+  const asideFactors = useMemo(() => {
+    if (activeTab === 'SHOPPING') {
+      return currentFactors.filter((f) => f.unit === currency);
+    }
+    return currentFactors;
+  }, [activeTab, currentFactors, currency]);
+
+  const asideGroups = useMemo(() => {
+    const map = {};
+    asideFactors.forEach((f) => {
+      const groupName = f.modeGroup || 'General';
+      if (!map[groupName]) map[groupName] = [];
+      map[groupName].push(f);
+    });
+    return Object.entries(map);
+  }, [asideFactors]);
+
   const activeTabInfo = TABS.find((t) => t.id === activeTab);
 
+  const prefillForActiveTab = useMemo(() => {
+    if (!prefill || prefill.category !== activeTab) return null;
+    return {
+      activityType: prefill.activityType,
+      quantity: prefill.quantity,
+      isPrefill: true
+    };
+  }, [prefill, activeTab]);
+
   function renderForm() {
-    if (currentFactors.length === 0) {
-      return (
-        <p className="empty-state-text">
-          No activity types are available for this category yet.
-        </p>
-      );
-    }
     const props = {
       factors: currentFactors,
+      initialValues: prefillForActiveTab,
       onSubmit: handleSubmit,
       loading: submitting,
       serverErrors: fieldErrors
@@ -126,7 +213,16 @@ export default function ActivityLoggingPage() {
       case 'FOOD':
         return <FoodForm {...props} />;
       case 'SHOPPING':
-        return <ShoppingForm {...props} currency={currency} />;
+        return (
+          <ShoppingForm
+            {...props}
+            currency={
+              prefill?.category === 'SHOPPING' && (prefill?.unit === 'INR' || prefill?.unit === 'USD')
+                ? prefill.unit
+                : currency
+            }
+          />
+        );
       default:
         return null;
     }
@@ -159,6 +255,8 @@ export default function ActivityLoggingPage() {
       {successMessage && <Alert variant="success">{successMessage}</Alert>}
       {submitError && <Alert variant="danger">{submitError}</Alert>}
 
+      <QuickLogBar onLogged={loadLiveFeedback} />
+
       <div className="log-studio-grid">
         <div className="log-activity-card">
           <CategoryTabs
@@ -167,6 +265,7 @@ export default function ActivityLoggingPage() {
             onChange={(tab) => {
               setActiveTab(tab);
               setSubmitResult(null);
+              setLiveFeedback(null);
               setSubmitError('');
               setFieldErrors({});
               setSuccessMessage('');
@@ -179,6 +278,65 @@ export default function ActivityLoggingPage() {
         <aside className="log-studio-aside" aria-label="Supported activities">
           {submitResult && <EmissionResultCard result={submitResult} />}
 
+          {liveFeedback && (
+            <div
+              className="studio-panel"
+              style={{ marginBottom: '16px', padding: '16px 18px' }}
+              role="region"
+              aria-label="Live goals and badges update"
+            >
+              <div style={{ fontSize: '12px', fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.04em', color: 'var(--color-text-muted)', marginBottom: '10px' }}>
+                Goals &amp; Badges Status
+              </div>
+
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '12px', fontSize: '13px' }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px' }}>
+                  <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
+                    <TargetIcon size={16} />
+                    <div>
+                      <div style={{ fontWeight: 700, color: 'var(--color-text)' }}>
+                        {liveFeedback.activeGoal ? liveFeedback.activeGoal.title : 'Reduction goal'}
+                      </div>
+                      {liveFeedback.activeGoal && liveFeedback.goalProgress ? (
+                        <div style={{ color: 'var(--color-text-muted)', marginTop: '2px' }}>
+                          Today: {Number(liveFeedback.goalProgress.todayActualKgCo2e ?? 0).toFixed(2)} /{' '}
+                          {Number(liveFeedback.goalProgress.todayTargetKgCo2e ?? liveFeedback.activeGoal.targetDailyKg ?? 0).toFixed(2)} kg CO2e (
+                          {liveFeedback.goalProgress.todayOnTrack !== false ? 'Within daily target' : 'Exceeded daily target'})
+                        </div>
+                      ) : (
+                        <div style={{ color: 'var(--color-text-muted)', marginTop: '2px' }}>
+                          No active goal set yet.
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  <Link to="/goals" style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                    {liveFeedback.activeGoal ? 'View goal' : 'Set goal'}
+                  </Link>
+                </div>
+
+                <div style={{ borderTop: '1px solid var(--color-border)', paddingTop: '10px', display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: '10px' }}>
+                  <div style={{ display: 'flex', gap: '8px', alignItems: 'flex-start' }}>
+                    <ShieldCheckIcon size={16} />
+                    <div>
+                      <div style={{ fontWeight: 700, color: 'var(--color-text)' }}>
+                        {liveFeedback.earnedBadges.length} of {liveFeedback.totalBadges} badges earned
+                      </div>
+                      <div style={{ color: 'var(--color-text-muted)', marginTop: '2px' }}>
+                        {liveFeedback.firstActivityBadge?.earned
+                          ? `Unlocked: ${liveFeedback.firstActivityBadge.name}`
+                          : 'Track activities cleanly to unlock milestone badges.'}
+                      </div>
+                    </div>
+                  </div>
+                  <Link to="/badges" style={{ fontWeight: 600, whiteSpace: 'nowrap' }}>
+                    View badges
+                  </Link>
+                </div>
+              </div>
+            </div>
+          )}
+
           <div className="studio-panel factor-guide-card">
             <div className="factor-guide-header">
               <span className="factor-guide-icon" aria-hidden="true">
@@ -189,7 +347,7 @@ export default function ActivityLoggingPage() {
                   {activeTabInfo?.label || activeTab} choices
                 </h2>
                 <p className="factor-guide-sub">
-                  Everyday activities you can record in this category
+                  Verified everyday activities grouped for quick selection
                 </p>
               </div>
             </div>
@@ -201,16 +359,30 @@ export default function ActivityLoggingPage() {
               </div>
             )}
 
-            {currentFactors.length === 0 ? (
+            {asideGroups.length === 0 ? (
               <p className="section-note">No activity choices are available right now.</p>
             ) : (
-              <ul className="factor-list" role="list">
-                {currentFactors.map((f) => (
-                  <li key={f.activityType} className="factor-list-item" role="listitem">
-                    <div className="factor-item-name">{f.displayName}</div>
-                  </li>
+              <div className="factor-group-stack">
+                {asideGroups.map(([groupName, items]) => (
+                  <div key={groupName} className="factor-group-block">
+                    <div className="factor-group-heading">{groupName}</div>
+                    <ul className="factor-list" role="list">
+                      {items.map((f) => (
+                        <li
+                          key={`${f.activityType}-${f.unit}`}
+                          className="factor-list-item"
+                          role="listitem"
+                        >
+                          <div className="factor-item-name">{getLocalizedDisplayName(f, i18n.language)}</div>
+                          <div className="factor-item-meta">
+                            <span>Unit: {f.unit}</span>
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
                 ))}
-              </ul>
+              </div>
             )}
           </div>
         </aside>

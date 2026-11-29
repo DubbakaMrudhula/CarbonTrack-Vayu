@@ -19,6 +19,8 @@ public class UserMapper {
             .name(user.getName())
             .email(user.getEmail())
             .role(user.getRole())
+            .authProvider(user.getAuthProvider())
+            .hasPassword(user.getPasswordHash() != null && !user.getPasswordHash().isBlank())
             .enabled(user.isEnabled())
             .termsAcceptedAt(user.getTermsAcceptedAt())
             .createdAt(user.getCreatedAt())

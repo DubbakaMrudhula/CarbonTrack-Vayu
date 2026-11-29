@@ -73,7 +73,7 @@ describe('MyActivitiesPage', () => {
     await user.click(editBtn);
 
     const dialog = await screen.findByRole('dialog');
-    const qtyInput = within(dialog).getByLabelText(/quantity \(kWh\)/i);
+    const qtyInput = within(dialog).getByLabelText(/energy used \(kWh\)/i);
     await user.clear(qtyInput);
     await user.type(qtyInput, '200');
     await user.click(within(dialog).getByRole('button', { name: /save changes/i }));

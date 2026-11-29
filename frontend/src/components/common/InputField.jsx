@@ -3,6 +3,7 @@ import React from 'react';
 export default function InputField({
   id,
   label,
+  labelAction = null,
   type = 'text',
   value,
   onChange,
@@ -19,9 +20,18 @@ export default function InputField({
   return (
     <div className={`form-group ${className}`}>
       {label && (
-        <label htmlFor={inputId} className="form-label">
-          {label} {required && <span aria-hidden="true">*</span>}
-        </label>
+        labelAction ? (
+          <div className="form-label-row">
+            <label htmlFor={inputId} className="form-label">
+              {label} {required && <span aria-hidden="true">*</span>}
+            </label>
+            {labelAction}
+          </div>
+        ) : (
+          <label htmlFor={inputId} className="form-label">
+            {label} {required && <span aria-hidden="true">*</span>}
+          </label>
+        )
       )}
       <input
         id={inputId}

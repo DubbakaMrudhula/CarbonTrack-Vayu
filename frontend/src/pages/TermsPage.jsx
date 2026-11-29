@@ -1,13 +1,18 @@
 import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import LEGAL from '../utils/legal';
 
 export default function TermsPage() {
+  const { t, i18n } = useTranslation();
   useEffect(() => {
     document.title = 'Terms of Service | Vayu';
   }, []);
   return (
     <article>
+      {i18n.language !== 'en' && (
+        <p className="legal-review-notice">{t('common.englishOnlyNotice')}</p>
+      )}
       <h1>Terms of Service</h1>
 
       <p className="legal-review-notice">
@@ -58,15 +63,27 @@ export default function TermsPage() {
         <li>Transmit any code, files, or programs designed to disrupt or harm the service</li>
         <li>Scrape, crawl, or systematically extract data from the service</li>
         <li>Impersonate any person or entity</li>
+        <li>Choose offensive, misleading, or reserved community usernames</li>
         <li>Use the service in any way that violates applicable law or regulation</li>
       </ul>
 
-      <h2>6. Accuracy of estimates</h2>
+      <h2>6. Accuracy of estimates and automated insights</h2>
       <p>
+        Emission figures use the factors shown in the app. They are estimates and are not certified.
         Emission calculations are estimates based on published emission factors from sources
         such as the Central Electricity Authority (CEA) CO2 Baseline Database, UK DESNZ,
         and the IPCC. Actual emissions may differ. Vayu makes no warranty regarding the
-        accuracy, completeness, or fitness for any purpose of these estimates.
+        accuracy, completeness, or fitness for any purpose of these estimates. Community leaderboard
+        rankings are based on self-reported activity entries and are purely informational.
+      </p>
+      <p>
+        Recommendations, trends, potential savings, and goal pace projections are automated mathematical calculations
+        provided for educational and personal reflection only. Comparisons, simulations and notes are estimates based on the emission factors in the app. They do not constitute formal environmental auditing,
+        carbon offset certification, financial advice, or professional engineering consultation.
+      </p>
+      <p>
+        Platform milestones and milestone badges represent informational recognitions within the application and carry
+        no monetary, legal, or tradeable value.
       </p>
 
       <h2>7. No warranty</h2>

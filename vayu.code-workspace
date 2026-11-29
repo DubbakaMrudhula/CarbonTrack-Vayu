@@ -1,0 +1,26 @@
+{
+  "folders": [
+    {
+      "name": "Backend (Java)",
+      "path": "backend"
+    },
+    {
+      "name": "Frontend (React)",
+      "path": "frontend"
+    },
+    {
+      "name": "Platform Root",
+      "path": "."
+    }
+  ],
+  "settings": {
+    "java.compile.nullAnalysis.mode": "disabled",
+    "java.server.launchMode": "Standard",
+    "java.configuration.updateBuildConfiguration": "automatic",
+    "java.project.importOnFirstTimeStartup": "automatic",
+    "java.import.maven.enabled": true,
+    "maven.pomfiles": [
+      "backend/pom.xml"
+    ]
+  }
+}

@@ -38,9 +38,13 @@ export const INDIAN_STATES = [
 ];
 
 export const DIET_TYPE_OPTIONS = [
-  { value: 'VEGAN', label: 'Vegan' },
   { value: 'VEGETARIAN', label: 'Vegetarian' },
-  { value: 'NON_VEGETARIAN', label: 'Non-vegetarian' }
+  { value: 'VEGAN', label: 'Vegan' },
+  { value: 'EGGETARIAN', label: 'Eggetarian' },
+  { value: 'JAIN', label: 'Jain' },
+  { value: 'PESCATARIAN', label: 'Pescatarian' },
+  { value: 'NON_VEGETARIAN', label: 'Non-vegetarian' },
+  { value: 'NO_PREFERENCE', label: 'No preference' }
 ];
 
 export const TRANSPORT_OPTIONS = [
@@ -55,8 +59,8 @@ export const TRANSPORT_OPTIONS = [
 ];
 
 export const CURRENCY_OPTIONS = [
-  { value: 'INR', label: 'INR - Indian Rupee' },
-  { value: 'USD', label: 'USD - US Dollar' }
+  { value: 'INR', label: 'INR (Indian Rupee)' },
+  { value: 'USD', label: 'USD (US Dollar)' }
 ];
 
 export const FOCUS_CATEGORY_OPTIONS = [

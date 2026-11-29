@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
@@ -12,6 +12,7 @@ function renderLoginPage() {
       <AuthProvider>
         <Routes>
           <Route path="/login" element={<LoginPage />} />
+          <Route path="/forgot-password" element={<div>Forgot Password Route</div>} />
           <Route path="/dashboard" element={<div>Dashboard Landing</div>} />
           <Route path="/register" element={<div>Register Route</div>} />
         </Routes>
@@ -21,6 +22,11 @@ function renderLoginPage() {
 }
 
 describe('LoginPage', () => {
+  afterEach(() => {
+    delete window.google;
+    vi.restoreAllMocks();
+  });
+
   it('shows validation errors on empty submit', async () => {
     const user = userEvent.setup();
     renderLoginPage();
@@ -66,6 +72,37 @@ describe('LoginPage', () => {
     await waitFor(() => {
       expect(screen.queryByText('Dashboard Landing')).not.toBeInTheDocument();
     });
+  });
+
+  it('renders Continue with Google button and signs in via Google token callback', async () => {
+    window.google = {
+      accounts: {
+        oauth2: {
+          initTokenClient: vi.fn(({ callback }) => ({
+            requestAccessToken: () => callback({ access_token: 'valid-mock-google-token' })
+          }))
+        }
+      }
+    };
+
+    const user = userEvent.setup();
+    renderLoginPage();
+
+    const googleBtn = screen.getByRole('button', { name: /continue with google/i });
+    expect(googleBtn).toBeInTheDocument();
+
+    await user.click(googleBtn);
+
+    expect(await screen.findByText('Dashboard Landing')).toBeInTheDocument();
+    expect(localStorage.getItem('vayu_token')).toBe('mock-google-jwt-token');
+  });
+
+  it('navigates to /forgot-password when Forgot password link is clicked', async () => {
+    const user = userEvent.setup();
+    renderLoginPage();
+
+    await user.click(screen.getByRole('link', { name: /forgot password\?/i }));
+    expect(await screen.findByText('Forgot Password Route')).toBeInTheDocument();
   });
 });
 

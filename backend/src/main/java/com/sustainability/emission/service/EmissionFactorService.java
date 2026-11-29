@@ -34,8 +34,8 @@ public class EmissionFactorService {
     @Transactional(readOnly = true)
     public List<EmissionFactorResponse> listActiveFactors(ActivityCategory category) {
         List<EmissionFactor> factors = (category != null)
-            ? emissionFactorRepository.findByCategoryAndActiveTrue(category)
-            : emissionFactorRepository.findByActiveTrue();
+            ? emissionFactorRepository.findByCategoryAndActiveTrueOrderBySortOrderAscDisplayNameAsc(category)
+            : emissionFactorRepository.findByActiveTrueOrderBySortOrderAscDisplayNameAsc();
 
         return factors.stream()
             .map(this::toResponse)
@@ -46,10 +46,17 @@ public class EmissionFactorService {
         return EmissionFactorResponse.builder()
             .activityType(factor.getActivityType())
             .displayName(factor.getDisplayName())
+            .displayNameHi(factor.getDisplayNameHi())
+            .displayNameTe(factor.getDisplayNameTe())
             .category(factor.getCategory())
             .unit(factor.getUnit())
+            .factorKgCo2e(factor.getFactorKgCo2e())
             .maxQuantity(factor.getMaxQuantity())
+            .modeGroup(factor.getModeGroup())
+            .sortOrder(factor.getSortOrder())
+            .sourceName(factor.getSourceName())
+            .sourceYear(factor.getSourceYear())
+            .sourceUrl(factor.getSourceUrl())
             .build();
     }
 }
-

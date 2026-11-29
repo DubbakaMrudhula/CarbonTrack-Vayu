@@ -34,6 +34,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 public class DatabaseConstraintIntegrationTest {
 
     @Container
+    @SuppressWarnings("resource")
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine")
         .withDatabaseName("vayu_test")
         .withUsername("vayu_test")
@@ -56,12 +57,12 @@ public class DatabaseConstraintIntegrationTest {
     private ActivityLogRepository activityLogRepository;
 
     @Test
-    @DisplayName("Context loads, Flyway applies migrations V1 to V5 and seeded factors exist")
+    @DisplayName("Context loads, Flyway applies migrations V1 to V7 and seeded factors exist")
     void contextLoadsAndFlywayMigrationsApplied() {
         assertThat(postgres.isRunning()).isTrue();
         long factorCount = emissionFactorRepository.count();
-        // 6 verified + 16 unverified TODO factors = 22 total seeded factors
-        assertThat(factorCount).isGreaterThanOrEqualTo(22);
+        // 22 from V3 + 47 from V7 = 69 total seeded factors
+        assertThat(factorCount).isGreaterThanOrEqualTo(69);
     }
 
     @Test

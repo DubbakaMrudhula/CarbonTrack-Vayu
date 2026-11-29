@@ -1,5 +1,6 @@
 package com.sustainability.activity.dto;
 
+import com.sustainability.activity.entity.ActivitySource;
 import com.sustainability.emission.entity.ActivityCategory;
 import jakarta.validation.constraints.DecimalMin;
 import jakarta.validation.constraints.NotBlank;
@@ -13,6 +14,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.util.UUID;
 
 @Getter
 @Setter
@@ -39,5 +41,9 @@ public class ActivityRequest {
     private LocalDate logDate;
 
     private String notes;
+
+    private UUID clientRequestId;
+
+    private ActivitySource source;
 }
 

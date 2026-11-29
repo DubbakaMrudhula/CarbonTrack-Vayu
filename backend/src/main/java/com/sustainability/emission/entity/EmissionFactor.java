@@ -51,6 +51,12 @@ public class EmissionFactor {
     @Column(name = "display_name", nullable = false)
     private String displayName;
 
+    @Column(name = "display_name_hi", length = 120)
+    private String displayNameHi;
+
+    @Column(name = "display_name_te", length = 120)
+    private String displayNameTe;
+
     @Column(nullable = false, length = 50)
     private String unit;
 
@@ -76,6 +82,14 @@ public class EmissionFactor {
     @Column(nullable = false)
     @Builder.Default
     private boolean active = false;
+
+    @Column(name = "mode_group", nullable = false, length = 60)
+    @Builder.Default
+    private String modeGroup = "General";
+
+    @Column(name = "sort_order", nullable = false)
+    @Builder.Default
+    private int sortOrder = 0;
 
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)

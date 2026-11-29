@@ -20,6 +20,8 @@ public class UserProfileResponse {
     private String name;
     private String email;
     private Role role;
+    private String authProvider;
+    private boolean hasPassword;
     private boolean enabled;
     private Instant termsAcceptedAt;
     private Instant createdAt;

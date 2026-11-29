@@ -1,5 +1,5 @@
 import React from 'react';
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterEach, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Routes, Route } from 'react-router-dom';
@@ -26,6 +26,11 @@ function renderRegisterPage() {
 }
 
 describe('RegisterPage', () => {
+  afterEach(() => {
+    delete window.google;
+    vi.restoreAllMocks();
+  });
+
   it('blocks submit and displays error when passwords do not match', async () => {
     const user = userEvent.setup();
     renderRegisterPage();
@@ -100,6 +105,29 @@ describe('RegisterPage', () => {
 
     expect(await screen.findByText('Server rejected email domain')).toBeInTheDocument();
     expect(screen.getByText('Server password policy violation')).toBeInTheDocument();
+  });
+
+  it('renders Continue with Google button and creates account via Google', async () => {
+    window.google = {
+      accounts: {
+        oauth2: {
+          initTokenClient: vi.fn(({ callback }) => ({
+            requestAccessToken: () => callback({ access_token: 'valid-mock-google-token' })
+          }))
+        }
+      }
+    };
+
+    const user = userEvent.setup();
+    renderRegisterPage();
+
+    const googleBtn = screen.getByRole('button', { name: /continue with google/i });
+    expect(googleBtn).toBeInTheDocument();
+
+    await user.click(googleBtn);
+
+    expect(await screen.findByText('Dashboard Landing')).toBeInTheDocument();
+    expect(localStorage.getItem('vayu_token')).toBe('mock-google-jwt-token');
   });
 });
 

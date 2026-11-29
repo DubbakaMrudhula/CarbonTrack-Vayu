@@ -35,6 +35,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class ActivityIntegrationTest {
 
     @Container
+    @SuppressWarnings("resource")
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine")
         .withDatabaseName("vayu_integration_test")
         .withUsername("vayu_integ")

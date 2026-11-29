@@ -1,16 +1,21 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import useAuth from '../hooks/useAuth';
 import userService from '../api/userService';
 import InputField from '../components/common/InputField';
 import Button from '../components/common/Button';
 import Alert from '../components/common/Alert';
 import Modal from '../components/common/Modal';
+import InstallPrompt from '../components/common/InstallPrompt';
+import CommunitySettingsCard from '../components/community/CommunitySettingsCard';
 import { LockIcon, FileTextIcon, AlertTriangleIcon } from '../components/common/VayuIcons';
 import { validatePassword } from '../utils/validators';
+import { clearPendingActivitiesForUser } from '../offline/queue';
 
 export default function SettingsPage() {
-  const { logout } = useAuth();
+  const { t } = useTranslation();
+  const { user, logout } = useAuth();
   const navigate = useNavigate();
 
   const [pwForm, setPwForm] = useState({ currentPassword: '', newPassword: '', confirmPassword: '' });
@@ -79,6 +84,9 @@ export default function SettingsPage() {
     setDeleteError('');
     try {
       await userService.deleteAccount({ password: deletePassword });
+      if (user?.id) {
+        await clearPendingActivitiesForUser(user.id);
+      }
       logout();
       navigate('/login', { replace: true });
     } catch (err) {
@@ -146,6 +154,14 @@ export default function SettingsPage() {
         </section>
 
         <div className="settings-right-col">
+          <section className="settings-section" aria-labelledby="app-install-heading">
+            <h2 id="app-install-heading" className="section-title">{t('settings.appSection')}</h2>
+            <p className="section-note">
+              Install Vayu on your home screen or desktop for faster access and offline activity logging.
+            </p>
+            <InstallPrompt />
+          </section>
+
           <section className="settings-section" aria-labelledby="legal-heading">
             <div className="section-heading-with-icon section-heading-compact">
               <span className="section-header-emblem" aria-hidden="true">
@@ -186,6 +202,10 @@ export default function SettingsPage() {
             </Button>
           </section>
         </div>
+      </div>
+
+      <div style={{ marginTop: '24px' }}>
+        <CommunitySettingsCard />
       </div>
 
       <Modal

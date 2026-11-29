@@ -4,6 +4,9 @@ import com.sustainability.activity.dto.ActivityRequest;
 import com.sustainability.activity.dto.ActivityResponse;
 import com.sustainability.activity.dto.PatchActivityRequest;
 import com.sustainability.activity.entity.ActivityLog;
+import com.sustainability.activity.entity.ActivitySource;
+import com.sustainability.activity.event.ActivityChangeType;
+import com.sustainability.activity.event.ActivityChangedEvent;
 import com.sustainability.activity.mapper.ActivityMapper;
 import com.sustainability.activity.repository.ActivityLogRepository;
 import com.sustainability.emission.entity.ActivityCategory;
@@ -13,6 +16,7 @@ import com.sustainability.emission.service.EmissionFactorService;
 import com.sustainability.exception.ResourceNotFoundException;
 import com.sustainability.user.entity.User;
 import com.sustainability.user.repository.UserRepository;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.security.authentication.BadCredentialsException;
@@ -32,19 +36,22 @@ public class ActivityService {
     private final EmissionCalculator emissionCalculator;
     private final UserRepository userRepository;
     private final ActivityMapper activityMapper;
+    private final ApplicationEventPublisher eventPublisher;
 
     public ActivityService(
         ActivityLogRepository activityLogRepository,
         EmissionFactorService emissionFactorService,
         EmissionCalculator emissionCalculator,
         UserRepository userRepository,
-        ActivityMapper activityMapper
+        ActivityMapper activityMapper,
+        ApplicationEventPublisher eventPublisher
     ) {
         this.activityLogRepository = activityLogRepository;
         this.emissionFactorService = emissionFactorService;
         this.emissionCalculator = emissionCalculator;
         this.userRepository = userRepository;
         this.activityMapper = activityMapper;
+        this.eventPublisher = eventPublisher;
     }
 
     private User getAuthenticatedUser() {
@@ -60,6 +67,30 @@ public class ActivityService {
     @Transactional
     public ActivityResponse createActivity(ActivityRequest request) {
         User user = getAuthenticatedUser();
+        ActivitySource resolvedSource = (request.getSource() == ActivitySource.OFFLINE_SYNC)
+            ? ActivitySource.OFFLINE_SYNC
+            : ActivitySource.MANUAL;
+        return createActivityForUser(user, request, resolvedSource, null);
+    }
+
+    @Transactional
+    public ActivityResponse createActivityForUser(
+        User user,
+        ActivityRequest request,
+        ActivitySource source,
+        Long routineId
+    ) {
+        if (request.getClientRequestId() != null) {
+            var existingOpt = activityLogRepository.findByUserIdAndClientRequestId(
+                user.getId(),
+                request.getClientRequestId()
+            );
+            if (existingOpt.isPresent()) {
+                ActivityResponse replay = activityMapper.toResponse(existingOpt.get());
+                replay.setIdempotentReplay(true);
+                return replay;
+            }
+        }
 
         if (request.getLogDate().isAfter(LocalDate.now())) {
             throw new IllegalArgumentException("Activity log date cannot be in the future");
@@ -90,9 +121,13 @@ public class ActivityService {
             .emissionKgCo2e(emission)
             .logDate(request.getLogDate())
             .notes(request.getNotes())
+            .source(source != null ? source : ActivitySource.MANUAL)
+            .routineId(routineId)
+            .clientRequestId(request.getClientRequestId())
             .build();
 
         ActivityLog saved = activityLogRepository.save(log);
+        eventPublisher.publishEvent(new ActivityChangedEvent(user.getId(), saved.getLogDate(), ActivityChangeType.CREATED));
         return activityMapper.toResponse(saved);
     }
 
@@ -152,6 +187,7 @@ public class ActivityService {
         log.setNotes(request.getNotes());
 
         ActivityLog saved = activityLogRepository.save(log);
+        eventPublisher.publishEvent(new ActivityChangedEvent(user.getId(), saved.getLogDate(), ActivityChangeType.UPDATED));
         return activityMapper.toResponse(saved);
     }
 
@@ -209,6 +245,7 @@ public class ActivityService {
         }
 
         ActivityLog saved = activityLogRepository.save(log);
+        eventPublisher.publishEvent(new ActivityChangedEvent(user.getId(), saved.getLogDate(), ActivityChangeType.UPDATED));
         return activityMapper.toResponse(saved);
     }
 
@@ -219,6 +256,7 @@ public class ActivityService {
             .orElseThrow(() -> new ResourceNotFoundException("Activity not found with id: " + id));
 
         activityLogRepository.delete(log);
+        eventPublisher.publishEvent(new ActivityChangedEvent(user.getId(), log.getLogDate(), ActivityChangeType.DELETED));
     }
 }
 

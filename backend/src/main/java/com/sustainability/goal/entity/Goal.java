@@ -45,11 +45,28 @@ public class Goal {
     @JoinColumn(name = "user_id", nullable = false)
     private User user;
 
+    @Column(nullable = false, length = 200)
+    @Builder.Default
+    private String title = "Carbon Reduction Goal";
+
     @Enumerated(EnumType.STRING)
     @Column(length = 50)
     private ActivityCategory category;
 
-    @Column(name = "target_emission_kg_co2e", nullable = false, precision = 14, scale = 4)
+    @Column(name = "target_reduction_pct", precision = 5, scale = 2)
+    @Builder.Default
+    private BigDecimal targetReductionPct = new BigDecimal("10.00");
+
+    @Column(name = "baseline_daily_kg", precision = 12, scale = 4)
+    private BigDecimal baselineDailyKg;
+
+    @Column(name = "target_daily_kg", precision = 12, scale = 4)
+    private BigDecimal targetDailyKg;
+
+    @Column(name = "period_days")
+    private Integer periodDays;
+
+    @Column(name = "target_emission_kg_co2e", precision = 14, scale = 4)
     private BigDecimal targetEmissionKgCo2e;
 
     @Column(name = "start_date", nullable = false)
@@ -63,6 +80,12 @@ public class Goal {
     @Builder.Default
     private GoalStatus status = GoalStatus.ACTIVE;
 
+    @Column(name = "completed_at")
+    private Instant completedAt;
+
+    @Column(name = "final_total_kg", precision = 14, scale = 4)
+    private BigDecimal finalTotalKg;
+
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
@@ -71,4 +94,3 @@ public class Goal {
     @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 }
-

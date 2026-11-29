@@ -9,6 +9,11 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 
+/**
+ * Public response DTO for active emission factors.
+ * Carries display metadata, factor value, and published citations for public transparency.
+ * Internal admin flags (verified, active) and audit metadata are not exposed.
+ */
 @Getter
 @Setter
 @NoArgsConstructor
@@ -18,8 +23,15 @@ public class EmissionFactorResponse {
 
     private String activityType;
     private String displayName;
+    private String displayNameHi;
+    private String displayNameTe;
     private ActivityCategory category;
     private String unit;
+    private BigDecimal factorKgCo2e;
     private BigDecimal maxQuantity;
+    private String modeGroup;
+    private Integer sortOrder;
+    private String sourceName;
+    private String sourceYear;
+    private String sourceUrl;
 }
-

@@ -1,6 +1,7 @@
 import React from 'react';
 import { formatCO2e } from '../../utils/formatters';
 import { CategoryIcon } from '../common/VayuIcons';
+import ChartAxisLegend from '../common/ChartAxisLegend';
 
 const CATEGORY_META = [
   { key: 'TRANSPORTATION', label: 'Transportation', color: 'var(--color-cat-transport)', mod: 'transport' },
@@ -14,7 +15,10 @@ const STROKE_WIDTH = 18;
 const RADIUS = (RING_SIZE - STROKE_WIDTH) / 2;
 const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 
-export default function CategorySummary({ categoryTotals }) {
+export default function CategorySummary({
+  categoryTotals,
+  emptyCaption = 'No emissions recorded today'
+}) {
   const totalsMap = {};
   (categoryTotals || []).forEach((ct) => {
     const raw = ct.totalEmissionKgCo2e ?? 0;
@@ -99,7 +103,7 @@ export default function CategorySummary({ categoryTotals }) {
           </text>
         </svg>
         <div className="category-ring-caption">
-          {totalSum > 0 ? 'Share by source' : 'No emissions recorded today'}
+          {totalSum > 0 ? 'Share by source' : emptyCaption}
         </div>
       </div>
 
@@ -134,6 +138,11 @@ export default function CategorySummary({ categoryTotals }) {
             </div>
           );
         })}
+        <ChartAxisLegend
+          xAxis="Emissions share (%) & amount (kg CO2e)"
+          yAxis="Activity category"
+          compact
+        />
       </div>
     </div>
   );

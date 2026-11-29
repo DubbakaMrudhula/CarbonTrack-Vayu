@@ -5,6 +5,7 @@ import { validateEmail, validatePassword, validateName, validateConfirmPassword 
 import InputField from '../components/common/InputField';
 import Button from '../components/common/Button';
 import Alert from '../components/common/Alert';
+import GoogleContinueButton from '../components/auth/GoogleContinueButton';
 import { VayuMark } from '../components/common/VayuIcons';
 
 export default function RegisterPage() {
@@ -110,6 +111,28 @@ export default function RegisterPage() {
           {serverError}
         </Alert>
       )}
+
+      <GoogleContinueButton
+        disabled={loading}
+        onSuccess={() => navigate('/dashboard', { replace: true })}
+        onError={(msg) => setServerError(msg)}
+      />
+
+      <p className="auth-google-legal">
+        By continuing with Google, you agree to the{' '}
+        <Link to="/privacy" target="_blank" rel="noopener noreferrer">
+          Privacy Policy
+        </Link>{' '}
+        and{' '}
+        <Link to="/terms" target="_blank" rel="noopener noreferrer">
+          Terms of Service
+        </Link>
+        .
+      </p>
+
+      <div className="auth-divider" aria-hidden="true">
+        <span>or</span>
+      </div>
 
       <form onSubmit={handleSubmit} noValidate>
         <InputField

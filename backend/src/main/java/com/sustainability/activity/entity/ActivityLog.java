@@ -28,6 +28,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.UUID;
 
 @Entity
 @Table(
@@ -81,6 +82,17 @@ public class ActivityLog {
 
     @Column(columnDefinition = "TEXT")
     private String notes;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    @Builder.Default
+    private ActivitySource source = ActivitySource.MANUAL;
+
+    @Column(name = "routine_id")
+    private Long routineId;
+
+    @Column(name = "client_request_id")
+    private UUID clientRequestId;
 
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)

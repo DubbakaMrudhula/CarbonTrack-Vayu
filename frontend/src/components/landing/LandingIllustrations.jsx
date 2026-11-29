@@ -4,6 +4,7 @@ import {
   VayuMark,
   TrendingUpIcon
 } from '../common/VayuIcons';
+import ChartAxisLegend from '../common/ChartAxisLegend';
 import problemEmissionsImg from '../../assets/problem-emissions.jpg';
 import solutionSustainableImg from '../../assets/solution-sustainable.jpg';
 
@@ -124,6 +125,11 @@ export function DashboardWorkspaceMockup() {
                 <circle cx="226" cy="42" r="3.4" fill="#16A34A" stroke="#FFFFFF" strokeWidth="1.2" />
                 <circle cx="294" cy="22" r="3.8" fill="#166534" stroke="#FFFFFF" strokeWidth="1.2" />
               </svg>
+              <ChartAxisLegend
+                xAxis="Time of day"
+                yAxis="Estimated emissions (kg CO2e)"
+                compact
+              />
             </div>
           </div>
         </div>

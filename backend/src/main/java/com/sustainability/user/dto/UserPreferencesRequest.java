@@ -31,6 +31,10 @@ public class UserPreferencesRequest {
     private String currency;
 
     @NotBlank(message = "Diet type is required")
+    @Pattern(
+        regexp = "^(VEGETARIAN|VEGAN|EGGETARIAN|JAIN|PESCATARIAN|NON_VEGETARIAN|NO_PREFERENCE)$",
+        message = "Diet type must be one of: VEGETARIAN, VEGAN, EGGETARIAN, JAIN, PESCATARIAN, NON_VEGETARIAN, NO_PREFERENCE"
+    )
     private String dietType;
 
     @NotBlank(message = "Primary transport is required")

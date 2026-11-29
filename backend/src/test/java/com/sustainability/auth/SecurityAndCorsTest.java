@@ -4,6 +4,7 @@ import com.sustainability.activity.controller.DashboardController;
 import com.sustainability.activity.dto.DashboardSummaryResponse;
 import com.sustainability.activity.service.DashboardService;
 import com.sustainability.auth.security.AuthEntryPoint;
+import com.sustainability.auth.security.CustomAccessDeniedHandler;
 import com.sustainability.auth.security.CustomUserDetails;
 import com.sustainability.auth.security.CustomUserDetailsService;
 import com.sustainability.auth.security.JwtAuthenticationFilter;
@@ -20,10 +21,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
-import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.HttpHeaders;
 import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 
 import javax.crypto.SecretKey;
@@ -50,6 +51,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
     JwtService.class,
     JwtAuthenticationFilter.class,
     AuthEntryPoint.class,
+    CustomAccessDeniedHandler.class,
     GlobalExceptionHandler.class
 })
 @TestPropertySource(properties = {
@@ -68,10 +70,10 @@ public class SecurityAndCorsTest {
     @Autowired
     private JwtService jwtService;
 
-    @MockBean
+    @MockitoBean
     private DashboardService dashboardService;
 
-    @MockBean
+    @MockitoBean
     private CustomUserDetailsService customUserDetailsService;
 
     @Test

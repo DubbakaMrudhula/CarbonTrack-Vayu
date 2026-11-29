@@ -43,6 +43,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 public class FullWorkflowIntegrationTest {
 
     @Container
+    @SuppressWarnings("resource")
     static PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:16-alpine")
         .withDatabaseName("vayu_workflow_test")
         .withUsername("vayu_workflow")

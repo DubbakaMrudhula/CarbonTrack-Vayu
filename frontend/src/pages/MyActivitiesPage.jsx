@@ -1,6 +1,9 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useContext } from 'react';
 import { Link } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
+import { AuthContext } from '../context/AuthContext';
 import useActivities from '../hooks/useActivities';
+import ModeSelectorForm from '../components/activity/ModeSelectorForm';
 import Modal from '../components/common/Modal';
 import Button from '../components/common/Button';
 import SelectField from '../components/common/SelectField';
@@ -9,16 +12,26 @@ import Alert from '../components/common/Alert';
 import Spinner from '../components/common/Spinner';
 import StatusLabel from '../components/common/StatusLabel';
 import { CategoryIcon, PlusIcon } from '../components/common/VayuIcons';
-import { formatDate, formatCO2e, formatQuantity, todayISO } from '../utils/formatters';
+import { formatDate, formatCO2e, formatQuantity, formatFactor, todayISO, getLocalizedDisplayName } from '../utils/formatters';
 import activityService from '../api/activityService';
+import emissionFactorService from '../api/emissionFactorService';
+import userService from '../api/userService';
+import { listPendingActivities, removePendingActivity } from '../offline/queue';
 
 const CATEGORY_OPTIONS = [
   { value: '', label: 'All categories' },
   { value: 'TRANSPORTATION', label: 'Transportation' },
-  { value: 'ELECTRICITY', label: 'Electricity' },
+  { value: 'ELECTRICITY', label: 'Electricity and energy' },
   { value: 'FOOD', label: 'Food' },
   { value: 'SHOPPING', label: 'Shopping' }
 ];
+
+const CATEGORY_LABELS = {
+  TRANSPORTATION: 'Transportation',
+  ELECTRICITY: 'Electricity and energy',
+  FOOD: 'Food',
+  SHOPPING: 'Shopping'
+};
 
 const CATEGORY_VARIANT = {
   TRANSPORTATION: 'info',
@@ -28,7 +41,14 @@ const CATEGORY_VARIANT = {
 };
 
 export default function MyActivitiesPage() {
+  const { t, i18n } = useTranslation();
+  const auth = useContext(AuthContext);
+  const user = auth?.user || null;
   const { activities, pagination, loading, error, fetchActivities } = useActivities();
+  const [pendingItems, setPendingItems] = useState([]);
+
+  const [factorsByCategory, setFactorsByCategory] = useState({});
+  const [currency, setCurrency] = useState('INR');
 
   const [filters, setFilters] = useState({ category: '', from: '', to: '' });
   const [page, setPage] = useState(0);
@@ -38,12 +58,26 @@ export default function MyActivitiesPage() {
   const [deleteError, setDeleteError] = useState('');
 
   const [editTarget, setEditTarget] = useState(null);
-  const [editForm, setEditForm] = useState({});
   const [editLoading, setEditLoading] = useState(false);
   const [editError, setEditError] = useState('');
+  const [editFieldErrors, setEditFieldErrors] = useState({});
 
   useEffect(() => {
     document.title = 'My Activities | Vayu';
+    Promise.all([
+      emissionFactorService.getFactors().catch(() => []),
+      userService.getPreferences().catch(() => null)
+    ]).then(([factors, prefs]) => {
+      const grouped = {};
+      (factors || []).forEach((f) => {
+        if (!grouped[f.category]) grouped[f.category] = [];
+        grouped[f.category].push(f);
+      });
+      setFactorsByCategory(grouped);
+      if (prefs?.currency) {
+        setCurrency(prefs.currency);
+      }
+    });
   }, []);
 
   const load = useCallback(() => {
@@ -57,6 +91,35 @@ export default function MyActivitiesPage() {
   useEffect(() => {
     load();
   }, [load]);
+
+  const loadPending = useCallback(async () => {
+    if (!user?.id) {
+      setPendingItems([]);
+      return;
+    }
+    const items = await listPendingActivities(user.id);
+    setPendingItems(items);
+  }, [user?.id]);
+
+  useEffect(() => {
+    loadPending();
+    const handleQueueChanged = () => loadPending();
+    const handleSyncCompleted = () => {
+      loadPending();
+      load();
+    };
+    window.addEventListener('vayu:queue-changed', handleQueueChanged);
+    window.addEventListener('vayu:sync-completed', handleSyncCompleted);
+    return () => {
+      window.removeEventListener('vayu:queue-changed', handleQueueChanged);
+      window.removeEventListener('vayu:sync-completed', handleSyncCompleted);
+    };
+  }, [loadPending, load]);
+
+  async function handleDiscardPending(clientRequestId) {
+    await removePendingActivity(clientRequestId);
+    await loadPending();
+  }
 
   function handleFilterChange(field) {
     return (e) => {
@@ -99,54 +162,37 @@ export default function MyActivitiesPage() {
 
   function openEditModal(activity) {
     setEditTarget(activity);
-    setEditForm({
-      quantity: String(activity.quantity),
-      logDate: activity.logDate,
-      notes: activity.notes || ''
-    });
     setEditError('');
+    setEditFieldErrors({});
   }
 
   function closeEditModal() {
+    if (editLoading) return;
     setEditTarget(null);
     setEditError('');
+    setEditFieldErrors({});
   }
 
-  function setEdit(field) {
-    return (e) => setEditForm((prev) => ({ ...prev, [field]: e.target.value }));
-  }
-
-  async function confirmEdit(e) {
-    e.preventDefault();
-    if (!editTarget) return;
-    const qty = parseFloat(editForm.quantity);
-    if (isNaN(qty) || qty <= 0) {
-      setEditError('Quantity must be a positive number.');
-      return;
-    }
-    if (!editForm.logDate) {
-      setEditError('Date is required.');
-      return;
-    }
-    if (editForm.logDate > todayISO()) {
-      setEditError('Date cannot be in the future.');
-      return;
-    }
+  async function confirmEdit(payload) {
+    if (!editTarget) return false;
     setEditLoading(true);
     setEditError('');
+    setEditFieldErrors({});
     try {
-      await activityService.updateActivity(editTarget.id, {
-        category: editTarget.category,
-        activityType: editTarget.activityType,
-        quantity: qty,
-        unit: editTarget.unit,
-        logDate: editForm.logDate,
-        notes: editForm.notes || null
-      });
-      closeEditModal();
+      await activityService.updateActivity(editTarget.id, payload);
+      setEditTarget(null);
       load();
+      return true;
     } catch (err) {
       setEditError(err?.message || 'Failed to update activity.');
+      if (Array.isArray(err?.fieldErrors)) {
+        const mapped = {};
+        err.fieldErrors.forEach(({ field, message }) => {
+          mapped[field] = message;
+        });
+        setEditFieldErrors(mapped);
+      }
+      return false;
     } finally {
       setEditLoading(false);
     }
@@ -212,6 +258,50 @@ export default function MyActivitiesPage() {
 
       {error && <Alert variant="danger">{error}</Alert>}
 
+      {pendingItems.length > 0 && (
+        <section className="studio-panel" style={{ marginBottom: '20px', padding: '16px 20px' }} aria-labelledby="pending-sync-heading">
+          <div style={{ marginBottom: '12px' }}>
+            <h2 id="pending-sync-heading" className="section-title">{t('activities.pendingSyncTitle')}</h2>
+            <p className="section-note">{t('activities.pendingSyncNote')}</p>
+          </div>
+          <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+            {pendingItems.map((item) => (
+              <div
+                key={item.clientRequestId}
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: '10px',
+                  padding: '10px 12px',
+                  border: '1px solid var(--color-border)',
+                  borderRadius: '4px',
+                  backgroundColor: 'var(--color-surface)'
+                }}
+              >
+                <div>
+                  <strong style={{ fontSize: '13.5px', color: 'var(--color-text)' }}>
+                    {item.displayName || item.payload?.activityType}
+                  </strong>
+                  <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
+                    {formatQuantity(item.payload?.quantity)} {item.payload?.unit} | {formatDate(item.payload?.logDate)}
+                  </div>
+                </div>
+                <Button
+                  type="button"
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => handleDiscardPending(item.clientRequestId)}
+                >
+                  {t('activities.discard')}
+                </Button>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {loading ? (
         <Spinner label="Loading activities..." />
       ) : activities.length === 0 ? (
@@ -231,6 +321,9 @@ export default function MyActivitiesPage() {
                   <th>Category</th>
                   <th className="col-right">Quantity</th>
                   <th>Unit</th>
+                  <th className="col-right" title="kg CO2e per unit">
+                    Factor <span className="th-caption" aria-hidden="true">(kg CO2e per unit)</span>
+                  </th>
                   <th className="col-right">CO2e (kg)</th>
                   <th>Date</th>
                   <th>Actions</th>
@@ -245,7 +338,15 @@ export default function MyActivitiesPage() {
                           <CategoryIcon category={a.category} size={14} />
                         </span>
                         <div>
-                          <div className="activity-cell-title">{a.displayName || a.activityType}</div>
+                          <div className="activity-cell-title">
+                            {getLocalizedDisplayName(a, i18n.language)}
+                            {a.source === 'ROUTINE' && (
+                              <span className="source-tag">{t('activities.autoLogged')}</span>
+                            )}
+                            {a.source === 'OFFLINE_SYNC' && (
+                              <span className="source-tag">{t('activities.syncedOffline')}</span>
+                            )}
+                          </div>
                           {a.notes && <div className="activity-cell-meta">{a.notes}</div>}
                         </div>
                       </div>
@@ -253,11 +354,12 @@ export default function MyActivitiesPage() {
                     <td>
                       <StatusLabel
                         variant={CATEGORY_VARIANT[a.category] || 'neutral'}
-                        status={a.category.charAt(0) + a.category.slice(1).toLowerCase()}
+                        status={CATEGORY_LABELS[a.category] || a.category}
                       />
                     </td>
                     <td className="col-right">{formatQuantity(a.quantity)}</td>
                     <td>{a.unit}</td>
+                    <td className="col-right td-strong">{formatFactor(a.factorUsed)}</td>
                     <td className="col-right td-strong">{formatCO2e(a.emissionKgCo2e)}</td>
                     <td>{formatDate(a.logDate)}</td>
                     <td className="actions-cell">
@@ -289,7 +391,7 @@ export default function MyActivitiesPage() {
               <Button
                 variant="secondary"
                 disabled={page === 0}
-                onClick={() => setPage((p) => p - 1)}
+                onClick={() => setPage((p) => p-1)}
               >
                 Previous
               </Button>
@@ -298,7 +400,7 @@ export default function MyActivitiesPage() {
               </span>
               <Button
                 variant="secondary"
-                disabled={page >= pagination.totalPages - 1}
+                disabled={page >= pagination.totalPages-1}
                 onClick={() => setPage((p) => p + 1)}
               >
                 Next
@@ -316,43 +418,24 @@ export default function MyActivitiesPage() {
         {editTarget && (
           <>
             {editError && <Alert variant="danger">{editError}</Alert>}
-            <form onSubmit={confirmEdit} noValidate>
-              <InputField
-                id="edit-quantity"
-                label={`Quantity (${editTarget.unit})`}
-                type="number"
-                min="0.0001"
-                step="any"
-                value={editForm.quantity}
-                onChange={setEdit('quantity')}
-                required
-              />
-              <InputField
-                id="edit-date"
-                label="Date"
-                type="date"
-                value={editForm.logDate}
-                max={todayISO()}
-                onChange={setEdit('logDate')}
-                required
-              />
-              <InputField
-                id="edit-notes"
-                label="Notes (optional)"
-                type="text"
-                value={editForm.notes}
-                onChange={setEdit('notes')}
-                maxLength={500}
-              />
-              <div className="modal-actions">
-                <Button type="submit" variant="primary" loading={editLoading}>
-                  Save changes
-                </Button>
-                <Button type="button" variant="secondary" onClick={closeEditModal}>
-                  Cancel
-                </Button>
-              </div>
-            </form>
+            <ModeSelectorForm
+              category={editTarget.category}
+              factors={factorsByCategory[editTarget.category] || []}
+              currency={
+                editTarget.category === 'SHOPPING' &&
+                (editTarget.unit === 'INR' || editTarget.unit === 'USD')
+                  ? editTarget.unit
+                  : currency
+              }
+              initialValues={editTarget}
+              submitLabel="Save changes"
+              onCancel={closeEditModal}
+              onSubmit={confirmEdit}
+              loading={editLoading}
+              serverErrors={editFieldErrors}
+              idPrefix="edit-activity"
+              showReferenceTable={false}
+            />
           </>
         )}
       </Modal>

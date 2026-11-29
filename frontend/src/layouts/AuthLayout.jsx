@@ -1,6 +1,7 @@
 import React from 'react';
 import { Link } from 'react-router-dom';
 import Footer from '../components/layout/Footer';
+import LanguageSelect from '../components/common/LanguageSelect';
 import { VayuMark, CategoryIcon } from '../components/common/VayuIcons';
 
 export default function AuthLayout({ children }) {
@@ -68,6 +69,9 @@ export default function AuthLayout({ children }) {
         </aside>
 
         <div className="auth-container">
+          <div style={{ width: '100%', maxWidth: '420px', display: 'flex', justifyContent: 'flex-end', marginBottom: '12px' }}>
+            <LanguageSelect />
+          </div>
           {children}
         </div>
       </div>

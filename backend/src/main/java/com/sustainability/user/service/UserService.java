@@ -94,7 +94,7 @@ public class UserService {
         preferences.setCountry(request.getCountry().trim());
         preferences.setRegion(request.getRegion() != null ? request.getRegion().trim() : null);
         preferences.setCurrency(request.getCurrency().trim().toUpperCase());
-        preferences.setDietType(request.getDietType().trim());
+        preferences.setDietType(request.getDietType().trim().toUpperCase());
         preferences.setPrimaryTransport(request.getPrimaryTransport().trim());
         preferences.setHouseholdSize(request.getHouseholdSize());
         preferences.setFocusCategories(request.getFocusCategories().trim());
@@ -108,7 +108,7 @@ public class UserService {
     public void changePassword(ChangePasswordRequest request) {
         User user = getAuthenticatedUser();
 
-        if (!passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash())) {
+        if (user.getPasswordHash() == null || !passwordEncoder.matches(request.getCurrentPassword(), user.getPasswordHash())) {
             throw new BadCredentialsException("Current password does not match");
         }
 
@@ -120,7 +120,7 @@ public class UserService {
     public void deleteAccount(DeleteAccountRequest request) {
         User user = getAuthenticatedUser();
 
-        if (!passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
+        if (user.getPasswordHash() == null || !passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
             throw new BadCredentialsException("Incorrect password");
         }
 

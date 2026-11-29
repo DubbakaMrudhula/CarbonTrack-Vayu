@@ -1,0 +1,105 @@
+{
+  "properties": [
+    {
+      "name": "app.cache.enabled",
+      "type": "java.lang.Boolean",
+      "description": "Enable or disable Redis caching for analytics and recommendations."
+    },
+    {
+      "name": "app.cache.ttl-minutes",
+      "type": "java.lang.Integer",
+      "description": "Default cache expiration time in minutes."
+    },
+    {
+      "name": "app.cache.key-prefix",
+      "type": "java.lang.String",
+      "description": "Redis cache key prefix."
+    },
+    {
+      "name": "app.cors.allowed-origins",
+      "type": "java.util.List<java.lang.String>",
+      "description": "List of allowed CORS origins."
+    },
+    {
+      "name": "app.jwt.secret",
+      "type": "java.lang.String",
+      "description": "HMAC secret key used for signing JWT tokens."
+    },
+    {
+      "name": "app.jwt.expiration-ms",
+      "type": "java.lang.Long",
+      "description": "JWT token lifetime in milliseconds."
+    },
+    {
+      "name": "app.admin.email",
+      "type": "java.lang.String",
+      "description": "Initial admin bootstrap user email address."
+    },
+    {
+      "name": "app.admin.password",
+      "type": "java.lang.String",
+      "description": "Initial admin bootstrap user password."
+    },
+    {
+      "name": "app.admin.name",
+      "type": "java.lang.String",
+      "description": "Initial admin bootstrap user display name."
+    },
+    {
+      "name": "app.gemini.api-key",
+      "type": "java.lang.String",
+      "description": "Google Gemini API key for generating personalized carbon reduction recommendations."
+    },
+    {
+      "name": "app.gemini.model",
+      "type": "java.lang.String",
+      "description": "Google Gemini model identifier used for recommendations."
+    },
+    {
+      "name": "app.gemini.base-url",
+      "type": "java.lang.String",
+      "description": "Base URL for the Google Gemini REST API."
+    },
+    {
+      "name": "app.gemini.timeout-ms",
+      "type": "java.lang.Integer",
+      "description": "HTTP request timeout in milliseconds for Gemini API calls."
+    },
+    {
+      "name": "app.timezone",
+      "type": "java.lang.String",
+      "description": "Default application timezone for routines and daily scheduling."
+    },
+    {
+      "name": "app.routines.max-per-user",
+      "type": "java.lang.Integer",
+      "description": "Maximum number of recurring routines allowed per user."
+    },
+    {
+      "name": "app.routines.auto-log-cron",
+      "type": "java.lang.String",
+      "description": "Cron expression for nightly routine auto logging."
+    },
+    {
+      "name": "app.routines.run-on-startup",
+      "type": "java.lang.Boolean",
+      "description": "Development flag to trigger the routine auto log scheduler once on application startup."
+    },
+    {
+      "name": "app.notes.min-average-kg",
+      "type": "java.lang.Double",
+      "description": "Minimum prior weekly average kg CO2e required to generate unusual activity notes."
+    },
+    {
+      "name": "app.notes.high-ratio",
+      "type": "java.lang.Double",
+      "description": "Minimum ratio over prior average to emit a HIGHER unusual activity note."
+    },
+    {
+      "name": "app.notes.low-ratio",
+      "type": "java.lang.Double",
+      "description": "Maximum ratio under prior average to emit a LOWER unusual activity note."
+    }
+  ]
+}
+

@@ -1,0 +1,14 @@
+# Operators: add further blocked or reserved terms below (one word per line).
+# Matching ignores case, hyphens, and underscores.
+admin
+administrator
+vayu
+support
+root
+system
+moderator
+official
+staff
+help
+null
+undefined

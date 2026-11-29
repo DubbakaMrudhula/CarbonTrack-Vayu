@@ -4,21 +4,23 @@ import com.sustainability.activity.entity.ActivityLog;
 import com.sustainability.emission.entity.ActivityCategory;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
-import org.springframework.stereotype.Repository;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 
-@Repository
 public interface ActivityLogRepository extends JpaRepository<ActivityLog, Long> {
 
+    @EntityGraph(attributePaths = {"emissionFactor"})
     Optional<ActivityLog> findByIdAndUserId(Long id, Long userId);
 
+    @EntityGraph(attributePaths = {"emissionFactor"})
     @Query("SELECT a FROM ActivityLog a WHERE a.user.id = :userId " +
            "AND (:category IS NULL OR a.category = :category) " +
            "AND (cast(:fromDate as date) IS NULL OR a.logDate >= :fromDate) " +
@@ -32,6 +34,7 @@ public interface ActivityLogRepository extends JpaRepository<ActivityLog, Long> 
         Pageable pageable
     );
 
+    @EntityGraph(attributePaths = {"emissionFactor"})
     List<ActivityLog> findTop5ByUserIdOrderByLogDateDescIdDesc(Long userId);
 
     @Query("SELECT COALESCE(SUM(a.emissionKgCo2e), 0) FROM ActivityLog a WHERE a.user.id = :userId AND a.logDate = :date")
@@ -48,4 +51,23 @@ public interface ActivityLogRepository extends JpaRepository<ActivityLog, Long> 
         @Param("userId") Long userId,
         @Param("date") LocalDate date
     );
+
+    @Query("SELECT COALESCE(SUM(a.emissionKgCo2e), 0) FROM ActivityLog a")
+    BigDecimal sumTotalEmissions();
+
+    @Query("SELECT a.category, COUNT(a), COALESCE(SUM(a.emissionKgCo2e), 0) FROM ActivityLog a GROUP BY a.category")
+    List<Object[]> summarizeByCategory();
+
+    boolean existsByEmissionFactorId(Long emissionFactorId);
+
+    @Query("SELECT DISTINCT a.emissionFactor.id FROM ActivityLog a WHERE a.emissionFactor.id IN :factorIds")
+    List<Long> findReferencedFactorIds(@Param("factorIds") List<Long> factorIds);
+
+    @EntityGraph(attributePaths = {"emissionFactor"})
+    Optional<ActivityLog> findByUserIdAndClientRequestId(Long userId, UUID clientRequestId);
+
+    boolean existsByRoutineIdAndLogDate(Long routineId, LocalDate logDate);
+
+    @EntityGraph(attributePaths = {"emissionFactor"})
+    List<ActivityLog> findByUserIdAndLogDateBetweenOrderByLogDateAscIdAsc(Long userId, LocalDate from, LocalDate to);
 }

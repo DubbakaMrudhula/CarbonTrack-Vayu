@@ -1,10 +1,14 @@
 import React, { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import useAuth from '../hooks/useAuth';
+import { useTheme } from '../context/ThemeContext';
 import dashboardService from '../api/dashboardService';
+import notesService from '../api/notesService';
 import StatCard from '../components/common/StatCard';
 import CategorySummary from '../components/dashboard/CategorySummary';
 import RecentActivities from '../components/dashboard/RecentActivities';
+import QuickLogBar from '../components/routines/QuickLogBar';
+import ActivityNotes from '../components/insights/ActivityNotes';
 import EarthGlobe3D from '../components/landing/EarthGlobe3D';
 import Spinner from '../components/common/Spinner';
 import Alert from '../components/common/Alert';
@@ -18,7 +22,10 @@ import {
   ClockIcon,
   PlusIcon,
   ArrowRightIcon,
-  CategoryIcon
+  CategoryIcon,
+  BarChartIcon,
+  AwardIcon,
+  TargetIcon
 } from '../components/common/VayuIcons';
 import { formatDate, formatCO2e, formatNumber, todayISO } from '../utils/formatters';
 
@@ -38,7 +45,9 @@ const QUICK_CATEGORIES = [
 
 export default function DashboardPage() {
   const { user } = useAuth();
+  const { isDark } = useTheme();
   const [summary, setSummary] = useState(null);
+  const [notesData, setNotesData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
@@ -53,6 +62,7 @@ export default function DashboardPage() {
     try {
       const data = await dashboardService.getSummary(todayISO());
       setSummary(data);
+      notesService.getNotes(todayISO()).then(setNotesData).catch(() => {});
     } catch (err) {
       setError(err?.message || 'Failed to load dashboard. Please try again.');
     } finally {
@@ -113,8 +123,8 @@ export default function DashboardPage() {
           </div>
         </div>
 
-        <div className="hero-earth-stage">
-          <EarthGlobe3D variant="light" compact showHint={false} />
+        <div className="hero-stage">
+          <EarthGlobe3D variant={isDark ? 'dark' : 'light'} compact showHint={false} />
         </div>
       </section>
 
@@ -131,6 +141,10 @@ export default function DashboardPage() {
 
       {!loading && !error && summary && (
         <>
+          <QuickLogBar onLogged={load} />
+          <ActivityNotes notesData={notesData} compact />
+
+          {/* Core Daily KPI Cards */}
           <div className="stat-cards-row">
             <StatCard
               accent
@@ -153,6 +167,7 @@ export default function DashboardPage() {
             />
           </div>
 
+          {/* Bento Grid: Today's Categories & Quick Log */}
           <div className="dashboard-bento-grid">
             <section
               className="studio-panel"
@@ -215,6 +230,101 @@ export default function DashboardPage() {
                 ))}
               </div>
             </aside>
+          </div>
+
+          {/* Quick Links to Deep Analytics, AI Recommendations & Goals */}
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+              gap: '14px',
+              marginTop: '24px',
+              marginBottom: '24px'
+            }}
+          >
+            <Link
+              to="/analytics"
+              className="studio-panel"
+              style={{
+                padding: '16px 18px',
+                textDecoration: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '12px'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <span className="section-header-emblem" aria-hidden="true">
+                  <BarChartIcon size={16} />
+                </span>
+                <div>
+                  <div style={{ fontWeight: 600, fontSize: '14px', color: 'var(--color-text)' }}>
+                    Full Analytics
+                  </div>
+                  <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
+                    Trends, date and category filters, streaks, benchmarks
+                  </div>
+                </div>
+              </div>
+              <ArrowRightIcon size={15} />
+            </Link>
+
+            <Link
+              to="/recommendations"
+              className="studio-panel"
+              style={{
+                padding: '16px 18px',
+                textDecoration: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '12px'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <span className="section-header-emblem" aria-hidden="true">
+                  <AwardIcon size={16} />
+                </span>
+                <div>
+                  <div style={{ fontWeight: 600, fontSize: '14px', color: 'var(--color-text)' }}>
+                    AI Recommendations
+                  </div>
+                  <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
+                    Personalized Gemini advice and emission swaps
+                  </div>
+                </div>
+              </div>
+              <ArrowRightIcon size={15} />
+            </Link>
+
+            <Link
+              to="/goals"
+              className="studio-panel"
+              style={{
+                padding: '16px 18px',
+                textDecoration: 'none',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                gap: '12px'
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: '12px' }}>
+                <span className="section-header-emblem" aria-hidden="true">
+                  <TargetIcon size={16} />
+                </span>
+                <div>
+                  <div style={{ fontWeight: 600, fontSize: '14px', color: 'var(--color-text)' }}>
+                    Reduction Goals
+                  </div>
+                  <div style={{ fontSize: '12px', color: 'var(--color-text-muted)' }}>
+                    Targets, pace tracking, and earned badges
+                  </div>
+                </div>
+              </div>
+              <ArrowRightIcon size={15} />
+            </Link>
           </div>
 
           {summary.totalActivityCount === 0 ? (
