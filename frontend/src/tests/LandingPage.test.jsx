@@ -29,6 +29,8 @@ describe('LandingPage', () => {
     expect(screen.getByText('Electricity')).toBeInTheDocument();
     expect(screen.getByText('Food')).toBeInTheDocument();
     expect(screen.getByText('Shopping')).toBeInTheDocument();
+    expect(screen.getByText(/Your impact\./i)).toBeInTheDocument();
+    expect(screen.getByText(/Small actions\./i)).toBeInTheDocument();
     expect(screen.getByRole('heading', { name: /be the change/i })).toBeInTheDocument();
   });
 
