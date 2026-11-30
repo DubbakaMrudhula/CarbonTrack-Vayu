@@ -1,52 +1,26 @@
 import React, { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
-
-let deferredPrompt = null;
-const subscribers = new Set();
-
-function notifySubscribers() {
-  subscribers.forEach((cb) => cb(Boolean(deferredPrompt)));
-}
-
-if (typeof window !== 'undefined') {
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferredPrompt = e;
-    notifySubscribers();
-  });
-
-  window.addEventListener('appinstalled', () => {
-    deferredPrompt = null;
-    notifySubscribers();
-  });
-}
+import {
+  getInstallSnapshot,
+  subscribeInstallState,
+  promptAppInstall
+} from '../../pwa/installState';
 
 export default function InstallPrompt({ variant = 'button', onComplete }) {
   const { t } = useTranslation();
-  const [available, setAvailable] = useState(Boolean(deferredPrompt));
+  const [installState, setInstallState] = useState(getInstallSnapshot);
 
   useEffect(() => {
-    const cb = (val) => setAvailable(val);
-    subscribers.add(cb);
-    setAvailable(Boolean(deferredPrompt));
-    return () => subscribers.delete(cb);
+    return subscribeInstallState(setInstallState);
   }, []);
 
-  if (!available) return null;
-
   async function handleInstall() {
-    if (!deferredPrompt) return;
-    try {
-      await deferredPrompt.prompt();
-      await deferredPrompt.userChoice;
-    } finally {
-      deferredPrompt = null;
-      notifySubscribers();
-      if (onComplete) onComplete();
-    }
+    await promptAppInstall();
+    if (onComplete) onComplete();
   }
 
   if (variant === 'menu-item') {
+    if (!installState.canPrompt) return null;
     return (
       <button
         type="button"
@@ -59,13 +33,25 @@ export default function InstallPrompt({ variant = 'button', onComplete }) {
     );
   }
 
-  return (
-    <button
-      type="button"
-      className="btn btn-secondary btn-sm"
-      onClick={handleInstall}
-    >
-      {t('pwa.installApp')}
-    </button>
-  );
+  if (installState.canPrompt) {
+    return (
+      <button
+        type="button"
+        className="btn btn-secondary btn-sm"
+        onClick={handleInstall}
+      >
+        {t('pwa.installApp')}
+      </button>
+    );
+  }
+
+  if (variant === 'settings') {
+    return (
+      <p className="section-note" role="status" style={{ margin: 0 }}>
+        {installState.isStandalone ? t('pwa.alreadyInstalled') : t('pwa.installManualHint')}
+      </p>
+    );
+  }
+
+  return null;
 }

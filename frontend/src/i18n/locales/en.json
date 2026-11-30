@@ -220,6 +220,8 @@
     "updateAvailable": "A new version is available.",
     "reload": "Reload",
     "installApp": "Install app",
+    "alreadyInstalled": "Installed and running in app mode on this device.",
+    "installManualHint": "Use your browser menu (Install Vayu on Chrome/Edge, or Share > Add to Home Screen on Safari) to install.",
     "logoutPendingTitle": "Unsent offline entries",
     "logoutPendingMessage_one": "You have {{count}} entry that has not been sent. If you sign out, it will stay on this device until you sign in again.",
     "logoutPendingMessage_other": "You have {{count}} entries that have not been sent. If you sign out, they will stay on this device until you sign in again.",

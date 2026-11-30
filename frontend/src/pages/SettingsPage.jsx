@@ -159,7 +159,7 @@ export default function SettingsPage() {
             <p className="section-note">
               Install Vayu on your home screen or desktop for faster access and offline activity logging.
             </p>
-            <InstallPrompt />
+            <InstallPrompt variant="settings" />
           </section>
 
           <section className="settings-section" aria-labelledby="legal-heading">

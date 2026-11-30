@@ -1,7 +1,7 @@
 import { describe, it, expect, afterEach } from 'vitest';
 import { http, HttpResponse } from 'msw';
 import { server } from './mocks/server';
-import axiosInstance from '../api/axiosInstance';
+import axiosInstance, { resolveApiBaseUrl } from '../api/axiosInstance';
 
 const BASE_URL = 'http://localhost:8080/api';
 
@@ -75,6 +75,13 @@ describe('axiosInstance', () => {
     expect(localStorage.getItem('vayu_token')).toBeNull();
     expect(localStorage.getItem('vayu_user')).toBeNull();
     expect(mockLocation.href).toBe('/login');
+  });
+
+  it('uses same-origin /api automatically when served over an ngrok or remote host', () => {
+    expect(resolveApiBaseUrl('http://localhost:8080/api', 'demo-vayu.ngrok-free.app')).toBe('/api');
+    expect(resolveApiBaseUrl('', 'demo-vayu.ngrok.io')).toBe('/api');
+    expect(resolveApiBaseUrl('http://localhost:8080/api', 'localhost')).toBe('http://localhost:8080/api');
+    expect(resolveApiBaseUrl('/api', 'localhost')).toBe('/api');
   });
 });
 

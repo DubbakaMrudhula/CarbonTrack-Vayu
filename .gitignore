@@ -29,6 +29,7 @@ buildNumber.properties
 # Node and Frontend build artifacts
 **/node_modules/
 **/dist/
+**/dev-dist/
 **/build/
 .npm
 .eslintcache

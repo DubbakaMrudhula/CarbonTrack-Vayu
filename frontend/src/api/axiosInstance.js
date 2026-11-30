@@ -1,6 +1,23 @@
 import axios from 'axios';
 
-const baseURL = import.meta.env.VITE_API_BASE_URL || 'http://localhost:8080/api';
+const LOCAL_HOSTNAMES = new Set(['localhost', '127.0.0.1', '[::1]', '']);
+
+export function resolveApiBaseUrl(
+  configuredUrl = import.meta.env.VITE_API_BASE_URL,
+  hostname = typeof window !== 'undefined' ? window.location?.hostname : ''
+) {
+  const trimmed = (configuredUrl || '').trim();
+  const isRemoteHost = Boolean(hostname) && !LOCAL_HOSTNAMES.has(hostname);
+
+  // Use same-origin /api when opened through ngrok or another remote host so HTTPS mixed content and localhost failures do not occur.
+  if (isRemoteHost && (!trimmed || /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(trimmed))) {
+    return '/api';
+  }
+
+  return trimmed || 'http://localhost:8080/api';
+}
+
+const baseURL = resolveApiBaseUrl();
 
 const axiosInstance = axios.create({
   baseURL,
@@ -56,8 +73,12 @@ axiosInstance.interceptors.response.use(
           window.location.href = '/login';
         }
       }
-    } else if (error.request) {
-      normalizedError.message = 'No response from server. Check connection.';
+    } else {
+      normalizedError.status = 0;
+      normalizedError.isNetworkError = true;
+      if (error.request) {
+        normalizedError.message = 'No response from server. Check connection.';
+      }
     }
 
     return Promise.reject(normalizedError);

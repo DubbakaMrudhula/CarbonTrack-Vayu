@@ -2,11 +2,15 @@ import React from 'react';
 import { Link } from 'react-router-dom';
 import Footer from '../components/layout/Footer';
 import LanguageSelect from '../components/common/LanguageSelect';
+import OfflineBanner from '../components/common/OfflineBanner';
+import UpdateBanner from '../components/common/UpdateBanner';
 import { VayuMark, CategoryIcon } from '../components/common/VayuIcons';
 
 export default function AuthLayout({ children }) {
   return (
     <div className="auth-shell">
+      <UpdateBanner />
+      <OfflineBanner />
       <div className="auth-split">
         <aside className="auth-showcase" aria-label="About Vayu">
           <div className="auth-showcase-inner">

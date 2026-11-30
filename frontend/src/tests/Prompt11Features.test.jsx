@@ -10,6 +10,7 @@ import WhatIfTab from '../components/planner/WhatIfTab';
 import RoutineForm from '../components/routines/RoutineForm';
 import QuickLogBar from '../components/routines/QuickLogBar';
 import Topbar from '../components/layout/Topbar';
+import InstallPrompt from '../components/common/InstallPrompt';
 import { getLocalizedDisplayName } from '../utils/formatters';
 import {
   enqueuePendingActivity,
@@ -240,5 +241,40 @@ describe('Prompt 11 Frontend Features', () => {
     const enKeys = flatten(en).sort();
     expect(flatten(hi).sort()).toEqual(enKeys);
     expect(flatten(te).sort()).toEqual(enKeys);
+  });
+
+  it('emissionFactorService caches factors and serves cached entries on offline network error', async () => {
+    const getSpy = vi.spyOn(axiosInstance, 'get').mockResolvedValueOnce({
+      data: [
+        { category: 'TRANSPORTATION', activityType: 'METRO', displayName: 'Metro rail', unit: 'passenger-km' },
+        { category: 'FOOD', activityType: 'TOFU', displayName: 'Tofu', unit: 'kg' }
+      ]
+    });
+
+    const onlineResult = await emissionFactorService.getFactors();
+    expect(onlineResult).toHaveLength(2);
+
+    getSpy.mockRejectedValueOnce({ status: 0, isNetworkError: true, message: 'No response from server. Check connection.' });
+    const offlineFiltered = await emissionFactorService.getFactors('FOOD');
+    expect(offlineFiltered).toEqual([
+      { category: 'FOOD', activityType: 'TOFU', displayName: 'Tofu', unit: 'kg' }
+    ]);
+  });
+
+  it('InstallPrompt renders fallback install instructions in settings variant and activates on beforeinstallprompt', async () => {
+    render(<InstallPrompt variant="settings" />);
+    expect(screen.getByRole('status')).toHaveTextContent(/browser menu/i);
+
+    const promptMock = vi.fn().mockResolvedValue(undefined);
+    const ev = new Event('beforeinstallprompt');
+    ev.preventDefault = vi.fn();
+    ev.prompt = promptMock;
+    ev.userChoice = Promise.resolve({ outcome: 'accepted' });
+
+    window.dispatchEvent(ev);
+    const installBtn = await screen.findByRole('button', { name: /install app/i });
+    fireEvent.click(installBtn);
+
+    await waitFor(() => expect(promptMock).toHaveBeenCalledTimes(1));
   });
 });

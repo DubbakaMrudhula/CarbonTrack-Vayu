@@ -2,6 +2,37 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
 
+const apiTarget = process.env.VITE_PROXY_TARGET || 'http://localhost:8080';
+
+const sharedServerOptions = {
+  port: 5173,
+  host: true,
+  allowedHosts: [
+    '.ngrok-free.app',
+    '.ngrok-free.dev',
+    '.ngrok.app',
+    '.ngrok.io',
+    '.ngrok.dev',
+    'localhost',
+    '127.0.0.1'
+  ],
+  headers: {
+    'Cross-Origin-Opener-Policy': 'same-origin-allow-popups'
+  },
+  proxy: {
+    '/api': {
+      target: apiTarget,
+      changeOrigin: true,
+      xfwd: true
+    },
+    '/actuator/health': {
+      target: apiTarget,
+      changeOrigin: true,
+      xfwd: true
+    }
+  }
+};
+
 export default defineConfig({
   plugins: [
     react(),
@@ -9,10 +40,12 @@ export default defineConfig({
       registerType: 'prompt',
       includeAssets: ['icon.svg', 'icon-192.png', 'icon-512.png', 'icon-maskable-512.png'],
       manifest: {
+        id: '/',
         name: 'Vayu',
         short_name: 'Vayu',
         description: 'Log daily activities and see your carbon footprint in kg CO2e.',
         start_url: '/',
+        scope: '/',
         display: 'standalone',
         background_color: '#F7F7F5',
         theme_color: '#2F5D50',
@@ -39,25 +72,25 @@ export default defineConfig({
         ]
       },
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,ico}'],
+        globPatterns: ['**/*.{js,css,html,svg,png,ico,woff2}'],
         navigateFallback: '/index.html',
-        navigateFallbackDenylist: [/^\/api\//],
+        navigateFallbackDenylist: [/^\/api\//, /^\/actuator\//],
         runtimeCaching: [
           {
-            urlPattern: ({ url }) => url.pathname.startsWith('/api/'),
+            urlPattern: ({ url }) =>
+              url.pathname.startsWith('/api/') || url.pathname.startsWith('/actuator/'),
             handler: 'NetworkOnly'
           }
         ]
+      },
+      devOptions: {
+        enabled: true,
+        navigateFallback: 'index.html'
       }
     })
   ],
-  server: {
-    port: 5173,
-    host: true,
-    headers: {
-      'Cross-Origin-Opener-Policy': 'same-origin-allow-popups'
-    }
-  },
+  server: sharedServerOptions,
+  preview: sharedServerOptions,
   test: {
     globals: true,
     environment: 'jsdom',

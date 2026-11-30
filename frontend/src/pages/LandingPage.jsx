@@ -2,6 +2,9 @@ import React, { useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import useAuth from '../hooks/useAuth';
 import EarthGlobe3D from '../components/landing/EarthGlobe3D';
+import OfflineBanner from '../components/common/OfflineBanner';
+import UpdateBanner from '../components/common/UpdateBanner';
+import InstallPrompt from '../components/common/InstallPrompt';
 import {
   ProblemOverviewPanel,
   SolutionOverviewPanel,
@@ -64,6 +67,8 @@ export default function LandingPage() {
 
   return (
     <div className="landing-page">
+      <UpdateBanner />
+      <OfflineBanner />
       {/* Header Navigation */}
       <header className="landing-header-bar">
         <div className="landing-nav">
@@ -83,6 +88,7 @@ export default function LandingPage() {
           </nav>
 
           <div className="landing-nav-actions">
+            <InstallPrompt variant="button" />
             {!isAuthenticated && (
               <Link to="/login" className="landing-signin-link">
                 Sign in

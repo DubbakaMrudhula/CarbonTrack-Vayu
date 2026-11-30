@@ -4,6 +4,8 @@ import useAuth from '../hooks/useAuth';
 import AdminSidebar from '../components/layout/AdminSidebar';
 import LanguageToggle from '../components/layout/LanguageToggle';
 import LanguageSelect from '../components/common/LanguageSelect';
+import OfflineBanner from '../components/common/OfflineBanner';
+import UpdateBanner from '../components/common/UpdateBanner';
 import Footer from '../components/layout/Footer';
 import { getInitials, currentMonthLabel } from '../utils/formatters';
 import {
@@ -66,6 +68,8 @@ export default function AdminLayout() {
 
   return (
     <div className="app-shell">
+      <UpdateBanner />
+      <OfflineBanner />
       <header className="topbar" role="banner">
         <div className="topbar-left">
           <button

@@ -148,5 +148,25 @@ public class SecurityAndCorsTest {
                 .header(HttpHeaders.ACCESS_CONTROL_REQUEST_METHOD, "GET"))
             .andExpect(header().doesNotExist(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN));
     }
+
+    @Test
+    @DisplayName("CorsConfig allows wildcard ngrok origin patterns and rejects lookalike origins")
+    void corsAllowsWildcardNgrokPattern() {
+        AppProperties props = new AppProperties();
+        props.getCors().setAllowedOrigins(List.of("http://localhost:5173", "https://*.ngrok-free.app"));
+        var source = new CorsConfig(props).corsConfigurationSource();
+        var req = new org.springframework.mock.web.MockHttpServletRequest("OPTIONS", "/api/dashboard/summary");
+        req.addHeader(HttpHeaders.ORIGIN, "https://vayu-demo.ngrok-free.app");
+        var matched = source.getCorsConfiguration(req);
+        org.junit.jupiter.api.Assertions.assertNotNull(matched);
+        org.junit.jupiter.api.Assertions.assertEquals(
+            "https://vayu-demo.ngrok-free.app",
+            matched.checkOrigin("https://vayu-demo.ngrok-free.app")
+        );
+        org.junit.jupiter.api.Assertions.assertNull(matched.checkOrigin("https://vayu-demo.ngrok-fake.com"));
+        org.junit.jupiter.api.Assertions.assertTrue(
+            matched.getAllowedHeaders() != null && matched.getAllowedHeaders().contains("ngrok-skip-browser-warning")
+        );
+    }
 }
 

@@ -105,7 +105,30 @@ npm install
 npm run dev
 ```
 
-The frontend runs on `http://localhost:5173` with no Vite proxy. Cross origin requests are handled by `CorsConfig` in the backend.
+The frontend runs on `http://localhost:5173`. Both Vite dev (`npm run dev`) and production PWA preview (`npm run start:pwa`) proxy `/api` and `/actuator/health` to `http://localhost:8080`, so a single HTTPS `ngrok` tunnel works for both the web app and API.
+
+### 4. Expose as an HTTPS PWA with ngrok
+
+1. Authenticate `ngrok` once using your ngrok authtoken:
+
+```powershell
+ngrok config add-authtoken <YOUR_NGROK_AUTHTOKEN>
+```
+
+2. Build and serve the production PWA on port `5173` (`dist/sw.js` + `dist/manifest.webmanifest` + `/api` proxy):
+
+```powershell
+cd frontend
+npm run start:pwa
+```
+
+3. In another terminal from `sustainability-platform`, start the `ngrok` HTTPS tunnel:
+
+```powershell
+.\scripts\start-ngrok-pwa.ps1
+```
+
+Or run `.\scripts\start-ngrok-pwa.ps1 -BuildAndServePwa` to build, serve the PWA on `:5173`, and launch `ngrok` together. Open the `https://*.ngrok-free.app` URL on desktop or mobile to install Vayu as a PWA and test offline logging. If using Google Sign-In over ngrok, add the active `https://*.ngrok-free.app` origin to Authorized JavaScript origins in Google Cloud Console.
 
 ## Running Tests
 

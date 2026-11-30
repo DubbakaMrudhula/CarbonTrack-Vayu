@@ -220,6 +220,8 @@
     "updateAvailable": "కొత్త వెర్షన్ అందుబాటులో ఉంది.",
     "reload": "రీలోడ్ చేయండి",
     "installApp": "యాప్ ఇన్‌స్టాల్ చేయండి",
+    "alreadyInstalled": "ఈ పరికరంలో యాప్ మోడ్‌లో ఇన్‌స్టాల్ అయి నడుస్తోంది.",
+    "installManualHint": "ఇన్‌స్టాల్ చేయడానికి బ్రౌజర్ మెనూ (Chrome/Edgeలో Install Vayu లేదా Safariలో Share > Add to Home Screen) ఉపయోగించండి.",
     "logoutPendingTitle": "పంపని ఆఫ్‌లైన్ నమోదులు",
     "logoutPendingMessage_one": "మీకు {{count}} నమోదు ఇంకా పంపబడలేదు. మీరు సైన్ అవుట్ చేస్తే, మళ్లీ సైన్ ఇన్ చేసే వరకు అది ఈ పరికరంలోనే ఉంటుంది.",
     "logoutPendingMessage_other": "మీకు {{count}} నమోదులు ఇంకా పంపబడలేదు. మీరు సైన్ అవుట్ చేస్తే, మళ్లీ సైన్ ఇన్ చేసే వరకు అవి ఈ పరికరంలోనే ఉంటాయి.",

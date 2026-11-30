@@ -21,7 +21,7 @@ function readCurrentUserId() {
 
 export function isNetworkError(err) {
   if (!err) return false;
-  if (err.status === 0) return true;
+  if (err.isNetworkError === true || err.status === 0) return true;
   if (!err.response && !err.status) return true;
   return false;
 }

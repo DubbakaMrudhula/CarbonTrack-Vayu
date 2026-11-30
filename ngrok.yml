@@ -1,0 +1,7 @@
+version: "2"
+tunnels:
+  vayu:
+    proto: http
+    addr: 5173
+    schemes:
+      - https

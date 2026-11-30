@@ -220,6 +220,8 @@
     "updateAvailable": "नया संस्करण उपलब्ध है।",
     "reload": "रीलोड करें",
     "installApp": "ऐप इंस्टॉल करें",
+    "alreadyInstalled": "यह ऐप इस डिवाइस पर ऐप मोड में इंस्टॉल और सक्रिय है।",
+    "installManualHint": "इंस्टॉल करने के लिए ब्राउज़र मेनू (Chrome/Edge में Install Vayu, या Safari में Share > Add to Home Screen) का उपयोग करें।",
     "logoutPendingTitle": "लंबित ऑफ़लाइन प्रविष्टियां",
     "logoutPendingMessage_one": "आपकी {{count}} प्रविष्टि अभी भेजी नहीं गई है। साइन आउट करने पर यह दोबारा साइन इन करने तक इस डिवाइस पर रहेगी।",
     "logoutPendingMessage_other": "आपकी {{count}} प्रविष्टियां अभी भेजी नहीं गई हैं। साइन आउट करने पर वे दोबारा साइन इन करने तक इस डिवाइस पर रहेंगी।",
