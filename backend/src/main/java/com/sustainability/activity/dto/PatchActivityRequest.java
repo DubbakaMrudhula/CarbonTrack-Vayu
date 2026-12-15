@@ -11,6 +11,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 
 @Getter
 @Setter
@@ -30,6 +31,10 @@ public class PatchActivityRequest {
 
     @PastOrPresent(message = "Log date cannot be in the future")
     private LocalDate logDate;
+
+    private LocalTime timeOfDay;
+
+    private Boolean clearTimeOfDay;
 
     private String notes;
 }

@@ -51,9 +51,25 @@ public class CacheConfig implements CachingConfigurer {
                 .prefixCacheNameWith(keyPrefix)
                 .disableCachingNullValues();
 
+            RedisCacheConfiguration geoSearchTtlConfig = RedisCacheConfiguration.defaultCacheConfig()
+                .entryTtl(Duration.ofHours(6))
+                .prefixCacheNameWith(keyPrefix)
+                .disableCachingNullValues();
+
+            RedisCacheConfiguration geoRouteTtlConfig = RedisCacheConfiguration.defaultCacheConfig()
+                .entryTtl(Duration.ofHours(24))
+                .prefixCacheNameWith(keyPrefix)
+                .disableCachingNullValues();
+
             Map<String, RedisCacheConfiguration> perCache = Map.of(
                 AnalyticsCacheEvictionListener.CACHE_LEADERBOARD_GLOBAL, shortTtlConfig,
-                AnalyticsCacheEvictionListener.CACHE_COMMUNITY_CHALLENGE, shortTtlConfig
+                AnalyticsCacheEvictionListener.CACHE_COMMUNITY_CHALLENGE, shortTtlConfig,
+                AnalyticsCacheEvictionListener.CACHE_WRAPPED, cacheConfig,
+                AnalyticsCacheEvictionListener.CACHE_HEATMAP, cacheConfig,
+                AnalyticsCacheEvictionListener.CACHE_FLOW, cacheConfig,
+                AnalyticsCacheEvictionListener.CACHE_PUBLIC_FACTORS, cacheConfig,
+                AnalyticsCacheEvictionListener.CACHE_GEO_SEARCH, geoSearchTtlConfig,
+                AnalyticsCacheEvictionListener.CACHE_GEO_ROUTE, geoRouteTtlConfig
             );
 
             return RedisCacheManager.builder(connectionFactory)

@@ -1,5 +1,6 @@
 package com.sustainability.activity.dto;
 
+import com.fasterxml.jackson.annotation.JsonFormat;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.sustainability.activity.entity.ActivitySource;
 import com.sustainability.emission.entity.ActivityCategory;
@@ -11,6 +12,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 
 /**
  * Public response DTO for activity entries.
@@ -37,6 +39,8 @@ public class ActivityResponse {
     private String sourceYear;
     private BigDecimal emissionKgCo2e;
     private LocalDate logDate;
+    @JsonFormat(shape = JsonFormat.Shape.STRING, pattern = "HH:mm")
+    private LocalTime timeOfDay;
     private String notes;
     private ActivitySource source;
     private Long routineId;

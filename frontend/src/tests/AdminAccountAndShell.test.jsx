@@ -56,7 +56,7 @@ describe('AdminShell and AdminAccountPage', () => {
 
     const nav = screen.getByRole('navigation', { name: /admin navigation/i });
     const links = Array.from(nav.querySelectorAll('a')).map((a) => a.textContent.trim());
-    expect(links).toEqual(['Overview', 'Users', 'Analytics', 'Emission Factors', 'Community', 'Organizations', 'Audit Log', 'Account']);
+    expect(links).toEqual(['Overview', 'Users', 'Analytics', 'Emission Factors', 'Community', 'Organizations', 'Support', 'Audit Log', 'Account']);
 
     ['Dashboard', 'Activity Logging', 'My Activities', 'Goals', 'Insights', 'Leaderboard', 'Organization', 'Profile', 'Settings', 'Log activity', 'Routines', 'Planner']
       .forEach((forbidden) => {

@@ -26,6 +26,68 @@ public class AppProperties {
     private Community community = new Community();
     private Leaderboard leaderboard = new Leaderboard();
     private Org org = new Org();
+    private Wrapped wrapped = new Wrapped();
+    private Garden garden = new Garden();
+    private Challenges challenges = new Challenges();
+    private Geo geo = new Geo();
+    private Digests digests = new Digests();
+
+    @Getter
+    @Setter
+    public static class Digests {
+        private boolean enabled = true;
+        private String cron = "0 15 8 * * *";
+    }
+
+    @Getter
+    @Setter
+    public static class Geo {
+        private boolean enabled = true;
+        private String searchUrl = "https://nominatim.openstreetmap.org/search";
+        private String routeUrlTemplate = "https://router.project-osrm.org/route/v1/{profile}/{lon1},{lat1};{lon2},{lat2}?overview=full&geometries=geojson";
+        private String attribution = "OpenStreetMap contributors";
+        private String userAgent = "VayuCarbonTracker/1.0 (+https://vayu.local)";
+        private int maxSearchResults = 5;
+        private double maxRouteKm = 3000.0;
+        private int timeoutMs = 5000;
+        private int maxResponseBytes = 2097152;
+        private long outboundMinIntervalMs = 1000L;
+    }
+
+    @Getter
+    @Setter
+    public static class Wrapped {
+        private int minDays = 7;
+        private double frequentFlyerAirRatio = 0.50;
+        private double frequentFlyerTransportRatio = 0.20;
+        private double roadWarriorRatio = 0.60;
+        private double metroRegularRatio = 0.50;
+        private int metroRegularMinEntries = 5;
+        private int plantForwardMinMeals = 10;
+        private double plantForwardVegRatio = 0.70;
+        private double homeEnergyRatio = 0.50;
+        private double steadyLoggerCoverage = 0.80;
+        private int maxMonthsBack = 60;
+    }
+
+    @Getter
+    @Setter
+    public static class Garden {
+        private int days = 14;
+        private int referenceWindowDays = 28;
+        private int referenceMinDays = 7;
+        private double steadyMaxRatio = 1.10;
+    }
+
+    @Getter
+    @Setter
+    public static class Challenges {
+        private int maxPerWeek = 3;
+        private String finalizeCron = "0 20 0 * * *";
+        private int avgLookbackWeeks = 4;
+        private int avgMinWeeksWithData = 3;
+        private double avgMinKg = 1.0;
+    }
 
     @Getter
     @Setter

@@ -466,6 +466,97 @@ To ensure platform footprint calculations remain accurate:
 * **Admin Endpoints**: `GET /api/admin/community/profiles`, `PATCH /api/admin/community/profiles/{userId}/hide`, `POST /api/admin/community/profiles/{userId}/reset-username`, `GET /api/admin/organizations`, `POST /api/admin/organizations`, `DELETE /api/admin/organizations/{id}`, `POST /api/admin/organizations/{id}/regenerate-manager-code`.
 * **Creating an Organization as Admin**: Sign in as an administrator, open **Organizations**, choose **Create organization**, enter the organization name, and copy both one-time invite codes (`managerInviteCode` and `memberInviteCode`) displayed once on creation.
 
+## Prompt 15 Features (Wrapped, Game, Challenges, Explore, Garden, Budget Jar, Baseline, Voice, Crews)
+
+### 1. Vayu Wrapped
+* **Purpose**: Summarizes recorded carbon activity, dominant mode group and activity type, streaks, goals, badges, and a rule-based pattern persona for a selected calendar month or year.
+* **Endpoint**: `GET /api/wrapped?period=MONTH|YEAR&value=YYYY-MM|YYYY` (cached per user and range, evicted on `ActivityChangedEvent`).
+* **Period Limits**: Registration period through current period, at most `app.wrapped.max-months-back` (`60`) months back, never future dates. Requires at least `app.wrapped.min-days` (`7`) logged days; otherwise returns `available = false` (`NOT_ENOUGH_ACTIVITY`).
+* **Persona Priority Rules (`PersonaCalculator`)**: Evaluated in order (first match wins): `FREQUENT_FLYER` (`Air / transport >= 0.50` and `transport / total >= 0.20`), `ROAD_WARRIOR` (`(Car (own) + Cab or taxi) / transport >= 0.60`), `METRO_REGULAR` (`Bus + Rail and metro entries / transport entries >= 0.50` with at least `5` transport entries), `PLANT_FORWARD` (at least `10` meal entries and at least `70%` vegetarian/vegan types), `HOME_ENERGY_FOCUS` (`electricity / total >= 0.50`), `STEADY_LOGGER` (`daysLogged / daysInPeriod >= 0.80`), `BALANCED` fallback.
+* **Share Card**: Generated client-side on an HTML `<canvas>` (`1080x1350` PNG) and shared via Web Share API when supported or downloaded directly; never uploaded to the backend.
+
+### 2. Guess the Footprint
+* **Purpose**: Public 5-round quiz at `/game` (and landing preview when at least 4 eligible factors exist) comparing two active, verified non-shopping emission factors.
+* **Endpoint**: `GET /api/public/emission-factors` (public, active and verified factors only, no admin flags, cached 10 minutes).
+* **Comparison Rule**: Fixed standard quantities per unit (`km: 10`, `passenger-km: 10`, `kWh: 5`, `serving: 1`, `kg: 1`, `litre: 1`, `cup: 1`, `piece: 1`, `SCM: 1`). Pairs require distinct `activityType` and ratio of emissions `>= 1.25`. Browser best score is saved locally in `localStorage`.
+
+### 3. Weekly Challenges
+* **Purpose**: Opt-in Monday-to-Sunday personal weekly challenges evaluated automatically on `ActivityChangedEvent`, lazy read, and a scheduled `00:20` job (`app.challenges.finalize-cron`, `app.timezone`).
+* **Endpoints**: `GET /api/challenges/available`, `GET /api/challenges/current`, `GET /api/challenges/history`, `POST /api/challenges/{templateId}/join`, `DELETE /api/challenges/{id}` (allowed while `ACTIVE` and within 24 hours of joining or at 0 progress). Max `app.challenges.max-per-week` (`3`) active challenges per week.
+* **Rules (`ChallengeEvaluator`)**:
+  * `DAY_WITHOUT_GROUPS`: Counts logged days containing at least 1 entry and none in excluded mode groups (`Car (own)`, `Cab or taxi`). Unlogged days do not count.
+  * `DAYS_WITH_GROUPS` / `DAYS_WITH_TYPES`: Distinct logged days with matching mode group (`Bus`, `Rail and metro`) or activity types.
+  * `LOG_DAYS`: Distinct logged days (filtered by category when template specifies one).
+  * `WEEK_TOTAL_BELOW_OWN_AVERAGE`: Evaluated only when the week ends against `pct%` of the 4-week category average (requires at least `3` of `4` prior weeks with entries and `>= 1 kg` average).
+* **Rewards**: Completing a challenge inserts an idempotent `CHALLENGE_COMPLETED` notification and evaluates badges `CHALLENGE_FIRST` (1 completed) and `CHALLENGE_FIVE` (5 completed).
+* **Dev Finalization Note**: Past ended weeks finalize lazily whenever `/api/challenges/current`, `/available`, or `/history` is called, or via `ChallengeFinalizationScheduler` at `00:20` (`APP_CHALLENGES_FINALIZE_CRON`).
+
+### 4. Year Heatmap and 5. Day Replay
+* **Endpoints**: `GET /api/analytics/heatmap?year=YYYY` (cached per user and year, evicted on activity change) and `GET /api/analytics/day?date=YYYY-MM-DD`.
+* **Rules**: Heatmap renders a Monday-first 53x7 SVG grid with quartile thresholds from non-zero daily totals plus a visually hidden summary table. Activity create/update endpoints and forms accept an optional 24-hour `timeOfDay` (`HH:MM`). Day Replay draws timed entries as radial spokes proportional to `emissionKgCo2e` and sweeps a 24-hour replay hand (~10s with Pause control, instant under `prefers-reduced-motion`).
+
+### 6. Living Garden and 7. Carbon Budget Jar
+* **Endpoints**: `GET /api/garden?date=YYYY-MM-DD` and `GET /api/budget/today?date=YYYY-MM-DD`.
+* **Garden Rules (`GardenCalculator`)**: Evaluates 14 daily cells ending on `date` using either the user's active goal `targetDailyKg` (`GOAL`) or the per-logged-day mean across the previous 28 days (`OWN_AVERAGE`, requiring at least 7 logged days). Cells classify as `SEED` (no entries), `THRIVING` (`<= reference`), `STEADY` (`<= 1.1 * reference`), or `DRY` (`> 1.1 * reference`), with Pause and reduced-motion support.
+* **Budget Jar**: Shares goal lookup with `GoalService` and animates fill height over 600 ms (instant under `prefers-reduced-motion`).
+
+### 8. Baseline Quiz
+* **Endpoints**: `GET /api/baseline` (204 when absent), `POST /api/baseline`, `DELETE /api/baseline`, `PATCH /api/baseline/dismiss`.
+* **Formulas (Server-Side, Active and Verified Factors Only)**:
+  * Commute daily kg: `distance * 2 * daysPerWeek / 7 * factor`
+  * Food daily kg: `mealsPerDay * mealFactor`
+  * Electricity daily kg: `kwh30Days / 30 * ELECTRICITY_GRID_factor`
+  * Flights daily kg: `flightsPerYear * avgDistanceKm / 365 * flightHaulFactor` (`FLIGHT_SHORT_HAUL` or `FLIGHT_LONG_HAUL`)
+* **Goal Fallback**: When creating a goal with fewer than 7 logged days in the last 30 days and an existing baseline, `GoalService` sets `baseline_daily_kg` to the quiz estimate and records `baseline_source = QUIZ`.
+
+### 9. Voice Logging
+* **Privacy & Browser Support**: Uses browser `SpeechRecognition` / `webkitSpeechRecognition` client-side only after explicit `localStorage` consent (`vayu.voice`). Audio is never recorded, stored, or sent to the Vayu server; Vayu receives only recognised text (`en-IN`, `hi-IN`, `te-IN`), requires an active internet connection, prefills without auto-submitting, and depends on browser support.
+
+### 10. Friend Crews
+* **Endpoints**: `GET /api/crews`, `POST /api/crews` (max 3 crews/user), `POST /api/crews/join` (rate limited 5/min/user, returning `"Invite code not found."` on failure), `GET /api/crews/{id}`, `PATCH /api/crews/{id}/me`, `DELETE /api/crews/{id}/me`, `DELETE /api/crews/{id}/members/{memberId}`, `POST /api/crews/{id}/regenerate-code`, `DELETE /api/crews/{id}`, `GET /api/crews/{id}/week?weekStart=`, `PUT /api/crews/{id}/challenge`.
+* **Privacy Design (`CrewAggregateService`)**: Crews use per-crew nicknames only (max 20 members, 8-char `SecureRandom` invite codes never placed in URLs or logs, non-members receive `404`). No endpoint ever returns individual member emissions, entries, goals, or streaks. Weekly aggregates and challenge completion ratios are never cached and require at least `3` members with `share_totals = true` (`NEEDS_MORE_MEMBERS` otherwise). Owner departure or account deletion transfers ownership to the longest-standing member or deletes an empty crew.
+
+### Configuration Keys (Prompt 15)
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `app.wrapped.min-days` | `7` | Minimum logged days in period required for Wrapped |
+| `app.wrapped.frequent-flyer-air-ratio` | `0.50` | Minimum Air share of transport kg for `FREQUENT_FLYER` |
+| `app.wrapped.frequent-flyer-transport-ratio` | `0.20` | Minimum transport share of total kg for `FREQUENT_FLYER` |
+| `app.wrapped.road-warrior-ratio` | `0.60` | Minimum car+cab share of transport kg for `ROAD_WARRIOR` |
+| `app.wrapped.metro-regular-ratio` | `0.50` | Minimum bus+rail entries share for `METRO_REGULAR` |
+| `app.wrapped.metro-regular-min-entries` | `5` | Minimum transport entries for `METRO_REGULAR` |
+| `app.wrapped.plant-forward-min-meals` | `10` | Minimum meal entries for `PLANT_FORWARD` |
+| `app.wrapped.plant-forward-veg-ratio` | `0.70` | Minimum vegetarian/vegan meal share for `PLANT_FORWARD` |
+| `app.wrapped.home-energy-ratio` | `0.50` | Minimum electricity share of total kg for `HOME_ENERGY_FOCUS` |
+| `app.wrapped.steady-logger-coverage` | `0.80` | Minimum fraction of period days logged for `STEADY_LOGGER` |
+| `app.wrapped.max-months-back` | `60` | Maximum months in the past accessible in Wrapped |
+| `app.garden.days` | `14` | Number of daily pots shown in Living Garden |
+| `app.garden.reference-window-days` | `28` | Trailing lookback window for own-average garden reference |
+| `app.garden.reference-min-days` | `7` | Minimum logged days required for own-average reference |
+| `app.garden.steady-max-ratio` | `1.10` | Upper multiple of reference for `STEADY` garden state |
+| `app.challenges.max-per-week` | `3` | Maximum active weekly challenges per user |
+| `app.challenges.finalize-cron` | `0 20 0 * * *` | Cron schedule for finalizing ended weekly challenges |
+| `app.challenges.avg-lookback-weeks` | `4` | Prior weeks used in below-average challenge baseline |
+| `app.challenges.avg-min-weeks-with-data` | `3` | Minimum prior weeks with entries for below-average challenges |
+| `app.challenges.avg-min-kg` | `1.0` | Minimum average weekly kg required for below-average challenges |
+| `app.geo.enabled` | `true` | Enable Trip Map place search and routing endpoints |
+| `app.geo.search-url` | `https://nominatim.openstreetmap.org/search` | Nominatim-compatible geocoding endpoint URL |
+| `app.geo.route-url-template` | `https://router.project-osrm.org/route/v1/{profile}/{lon1},{lat1};{lon2},{lat2}?overview=full&geometries=geojson` | OSRM-compatible routing URL template |
+| `app.geo.attribution` | `OpenStreetMap contributors` | Required map and geographic data attribution string |
+| `app.geo.user-agent` | `VayuCarbonTracker/1.0 (+https://vayu.local)` | Descriptive User-Agent header sent to external geo providers |
+| `app.geo.max-search-results` | `5` | Maximum number of geocoding results returned per search |
+| `app.geo.max-route-km` | `3000.0` | Maximum allowed trip route length in kilometres |
+| `app.geo.timeout-ms` | `5000` | Outbound connect and read timeout for geo provider calls |
+| `app.geo.max-response-bytes` | `2097152` | Maximum permitted response payload size from geo providers |
+| `app.geo.outbound-min-interval-ms` | `1000` | Global outbound pacing interval in milliseconds for geocoding misses |
+
+### Prompt 17 Visualization and Routing Tools
+
+* **Footprint Flow Diagram (`/explore#flow`)**: Four-column hierarchical Sankey diagram (`Total -> Category -> Group -> Activity Type`) bounded to 366 days, merging activity types under 2 percent of total emissions into per-group `Other` nodes and keeping at most 8 `TYPE` nodes overall. Cached per user and date range and evicted automatically when activities change. Includes keyboard navigation and a tabular fallback (default under `700px`).
+* **3D Trophy Room (`/trophies`)**: Lazy-loaded Three.js WebGL stage displaying up to 12 milestone badges across 3 procedural shelves, with PBR lighting on higher quality tiers, matte Lambert shading on low tier, `Reduce effects` toggle (`vayu.fx`), pause controls, visibility/off-screen pausing, one-time 60-point celebration burst (`vayu.trophies.seen.<userId>`), WebGL context loss recovery, and automatic 2D `BadgeMark` fallback when WebGL or effects are unavailable.
+* **Trip Map (`/planner#trip-map`)**: Explicit place search (no autocomplete-on-type), car/bike/foot routing, great-circle straight-line estimation for air travel, manual distance entry for rail and water modes, round-trip toggling, and prefill links into Log Activity, Compare Modes, What-If Simulator, and Routines. Places, coordinates, and routes are never stored on the server or in browser storage. Interactive Leaflet map tiles load only after explicit user consent (`vayu.maptiles`) and are excluded from service worker caching (`NetworkOnly`). Public community instances of Nominatim (`nominatim.openstreetmap.org`) and OSRM (`router.project-osrm.org`) are configured as light dev/demo defaults subject to 1 req/s usage policies; configure self-hosted instances or clear URLs (`APP_GEO_ENABLED=false`) for production workloads.
+
 ## Architecture Notes and Known Limitations
 
 * **Emission factors governance**: `V3`, `V7`, and `V8` seed 171 rows across four categories. Factors with verified citations (`verified = true`, `active = true`) are available to regular users immediately (including 14 published lifecycle food items from Poore and Nemecek 2018 Table S1). All remaining rows (including spend categories and composite meals lacking standard portion assumptions) are seeded as inactive TODO entries until administrators enter verified publication values.
@@ -473,7 +564,8 @@ To ensure platform footprint calculations remain accurate:
 * **Self-reported leaderboard data**: Rankings compare average emissions per logged day using self-reported activity entries and cannot be independently verified.
 * **Household and habit approximations**: Rankings and averages are not normalized by household size or regional climate. Habit badges use simple 30-day category frequency thresholds (`MOST` / `MANY`).
 * **Threshold gating**: Leaderboards and community stats remain hidden until `app.leaderboard.min-participants` / `app.community.min-cohort` (`10`) qualify, and organization dashboards require `app.org.min-sharing` (`3`) sharing members.
-* **Translations**: New Hindi (`hi.json`) and Telugu (`te.json`) translations for Prompt 16 keys should be reviewed by native speakers before public release.
+* **Translations**: New Hindi (`hi.json`) and Telugu (`te.json`) translations for Prompt 15 and Prompt 16 keys should be reviewed by native speakers before public release.
+* **Prompt 15 Feature Limitations**: Personas use simple threshold rules and challenges count logged days only (unlogged days do not count toward car-free rules); voice logging requires browser SpeechRecognition support and network connectivity and is not available offline; crews hide aggregates below 3 sharing members; game comparison quantities are fixed conventions; the Wrapped canvas share card renders only what is displayed locally.
 * **Authentication storage**: JWT tokens are stored in browser `localStorage` with a 1 hour expiry.
 * **PDF language and legal pages**: Monthly PDF reports, Privacy Policy, and Terms of Service are provided in English only.
 * **Offline sync limitations**: Only new activity creation is queued offline. Editing or deleting existing activities, managing routines, community actions, organization actions, and downloading reports require network connectivity.

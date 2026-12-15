@@ -25,6 +25,7 @@ public class UserPreferencesResponse {
     private Integer householdSize;
     private String focusCategories;
     private BigDecimal weeklyTargetKg;
+    private boolean baselinePromptDismissed;
     private Instant updatedAt;
 }
 

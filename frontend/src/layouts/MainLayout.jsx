@@ -6,6 +6,8 @@ import Sidebar from '../components/layout/Sidebar';
 import Footer from '../components/layout/Footer';
 import OfflineBanner from '../components/common/OfflineBanner';
 import UpdateBanner from '../components/common/UpdateBanner';
+import WelcomeCardModal from '../components/common/WelcomeCardModal';
+import VayuChatbot from '../components/common/VayuChatbot';
 import Alert from '../components/common/Alert';
 import { startOfflineSyncService } from '../offline/syncService';
 
@@ -55,6 +57,8 @@ export default function MainLayout() {
         </main>
       </div>
       <Footer />
+      <WelcomeCardModal />
+      <VayuChatbot />
     </div>
   );
 }

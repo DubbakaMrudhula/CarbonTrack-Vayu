@@ -16,4 +16,12 @@ public class GoogleAuthRequest {
     private String idToken;
     private String accessToken;
     private Boolean acceptedTerms;
+    private String accountType;
+    private String organizationName;
+
+    public GoogleAuthRequest(String idToken, String accessToken, Boolean acceptedTerms) {
+        this.idToken = idToken;
+        this.accessToken = accessToken;
+        this.acceptedTerms = acceptedTerms;
+    }
 }

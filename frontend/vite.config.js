@@ -78,7 +78,10 @@ export default defineConfig({
         runtimeCaching: [
           {
             urlPattern: ({ url }) =>
-              url.pathname.startsWith('/api/') || url.pathname.startsWith('/actuator/'),
+              url.pathname.startsWith('/api/') ||
+              url.pathname.startsWith('/actuator/') ||
+              url.hostname.includes('openstreetmap.org') ||
+              url.origin !== self.location.origin,
             handler: 'NetworkOnly'
           }
         ]

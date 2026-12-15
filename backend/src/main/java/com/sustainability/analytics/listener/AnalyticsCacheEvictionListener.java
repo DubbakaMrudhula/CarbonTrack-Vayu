@@ -24,6 +24,12 @@ public class AnalyticsCacheEvictionListener {
     public static final String CACHE_LEADERBOARD_GLOBAL = "leaderboardGlobal";
     public static final String CACHE_COMMUNITY_STATS = "communityStats";
     public static final String CACHE_COMMUNITY_CHALLENGE = "communityChallenge";
+    public static final String CACHE_WRAPPED = "analyticsWrapped";
+    public static final String CACHE_HEATMAP = "analyticsHeatmap";
+    public static final String CACHE_FLOW = "analyticsFlow";
+    public static final String CACHE_PUBLIC_FACTORS = "publicEmissionFactors";
+    public static final String CACHE_GEO_SEARCH = "geoSearch";
+    public static final String CACHE_GEO_ROUTE = "geoRoute";
 
     private final CacheManager cacheManager;
 
@@ -40,6 +46,9 @@ public class AnalyticsCacheEvictionListener {
             evictCache(CACHE_TREND);
             evictCache(CACHE_PERIOD_COMPARE);
             evictCache(CACHE_STREAK);
+            evictCache(CACHE_WRAPPED);
+            evictCache(CACHE_HEATMAP);
+            evictCache(CACHE_FLOW);
             evictCommunityAndLeaderboardCaches();
         } catch (Exception ex) {
             log.warn("Failed to evict analytics cache for user {}: {}", event.userId(), ex.getMessage());

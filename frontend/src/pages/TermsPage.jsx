@@ -78,7 +78,7 @@ export default function TermsPage() {
       </p>
       <p>
         Recommendations, trends, potential savings, and goal pace projections are automated mathematical calculations
-        provided for educational and personal reflection only. Comparisons, simulations and notes are estimates based on the emission factors in the app. They do not constitute formal environmental auditing,
+        provided for educational and personal reflection only. Comparisons, simulations, personas, estimates, challenges, Trip Map distances, and garden states are informational and based on the emission factors or configured routing service in the app. They do not constitute formal environmental auditing,
         carbon offset certification, financial advice, or professional engineering consultation.
       </p>
       <p>

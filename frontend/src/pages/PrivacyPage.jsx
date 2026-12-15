@@ -46,6 +46,13 @@ export default function PrivacyPage() {
         <li>Activities logged while offline stay in your browser storage on this device until they are sent to the server</li>
         <li>Your chosen interface language is stored locally in your browser</li>
         <li>Monthly PDF reports are generated on request and are not stored on the server</li>
+        <li>Optional time of day (HH:MM) recorded on activity entries</li>
+        <li>Baseline quiz answers and calculated daily estimates, stored until you remove them</li>
+        <li>Weekly challenge participation, progress counts, and earned challenge badges</li>
+        <li>Vayu Wrapped summaries are computed on request; any share card PNG is rendered locally in your browser and never uploaded to the server</li>
+        <li>Voice input uses your browser's speech service, which may send audio to that provider; Vayu receives only the recognised text and never records or stores audio</li>
+        <li>The public Guess the footprint game stores your best score in your browser storage only</li>
+        <li>Trip Map searches and route distances are fetched on request without saving searched places, coordinates, or routes in your account or browser storage; enabling optional interactive map tiles stores only your consent choice under vayu.maptiles in browser storage</li>
         <li>Timestamps of when records were created or updated</li>
       </ul>
       <p>We do not collect any information about your device, browser, or location beyond what you explicitly provide.</p>
@@ -103,12 +110,20 @@ export default function PrivacyPage() {
         activity entries, notes, timestamps, and goals are never shared. You may stop sharing or leave an
         organization at any time without deleting your account data.
       </p>
+      <p>
+        Friend Crews are opt-in and use a per-crew nickname instead of your real name or email address.
+        Only aggregate weekly totals, per-member daily averages, and challenge completion counts are shown
+        to crew members, and only when at least 3 members in the crew have sharing enabled. No member's
+        individual totals or entries are ever returned. You can turn off sharing or leave a crew at any time.
+      </p>
 
       <h2>6. Third-party services and analytics</h2>
       <p>
         This service does not use any third-party analytics tools (such as Google Analytics),
-        advertising networks, or tracking pixels. No personal data is shared with any third party
-        except as required by applicable law.
+        advertising networks, or tracking pixels. When you use Trip Map place search or routing, the server forwards only your explicit query or coordinates to the configured geocoding or routing provider without your account identity. When you consent to load interactive map tiles, your browser fetches map tiles directly from the configured OpenStreetMap tile provider.
+      </p>
+      <p>
+        When you choose to use Ask Vayu (AI Eco-Coach) or Photo Scan, your question (or uploaded image) along with summarized category/monthly emission totals from your account is sent via the backend to the configured AI provider (Google Gemini) strictly to generate your response.
       </p>
 
       <h2>7. Authentication tokens</h2>

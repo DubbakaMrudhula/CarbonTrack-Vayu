@@ -148,6 +148,47 @@ export default function BadgeMark({
           </g>
         );
 
+      case 'CHALLENGE_FIRST':
+        return (
+          <g>
+            <polygon
+              points="24,6 40,18 34,38 14,38 8,18"
+              fill={fillColor}
+              stroke={strokeColor}
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+            <polygon
+              points="24,14 31,20 28,29 20,29 17,20"
+              fill={accentColor}
+              stroke={strokeColor}
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+            />
+          </g>
+        );
+
+      case 'CHALLENGE_FIVE':
+        return (
+          <g>
+            <polygon
+              points="24,4 39,12 39,28 24,42 9,28 9,12"
+              fill={fillColor}
+              stroke={strokeColor}
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+            <polygon
+              points="24,12 33,18 30,29 18,29 15,18"
+              fill="none"
+              stroke={accentColor}
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+            <circle cx="24" cy="22" r="3" fill={strokeColor} />
+          </g>
+        );
+
       default:
         // Default geometric circle mark
         return (

@@ -125,6 +125,11 @@ public class OrganizationService {
         if (org == null || matchedRole == null) {
             throw new ResourceNotFoundException("Invite code not found.");
         }
+        if (!"VERIFIED".equalsIgnoreCase(org.getVerificationStatus())) {
+            throw new ConflictException(
+                "This organization has not completed Admin document verification yet and cannot accept new members."
+            );
+        }
 
         Instant now = Instant.now();
         OrganizationMember member = OrganizationMember.builder()
@@ -204,7 +209,11 @@ public class OrganizationService {
     @Transactional(readOnly = true)
     public OrganizationDashboardResponse getDashboard(String monthParam) {
         OrganizationMember caller = requireManager();
-        Organization org = caller.getOrganization();
+        return buildDashboardForOrg(caller.getOrganization(), monthParam);
+    }
+
+    @Transactional(readOnly = true)
+    public OrganizationDashboardResponse buildDashboardForOrg(Organization org, String monthParam) {
         String tz = appProperties.getTimezone();
         YearMonth selectedMonth = parseAndValidateMonth(monthParam, ZoneId.of(tz));
 

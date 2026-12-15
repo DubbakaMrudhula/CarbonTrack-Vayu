@@ -9,6 +9,8 @@ import CategorySummary from '../components/dashboard/CategorySummary';
 import RecentActivities from '../components/dashboard/RecentActivities';
 import QuickLogBar from '../components/routines/QuickLogBar';
 import ActivityNotes from '../components/insights/ActivityNotes';
+import BudgetJar from '../components/dashboard/BudgetJar';
+import BaselinePromptCard from '../components/baseline/BaselinePromptCard';
 import EarthGlobe3D from '../components/landing/EarthGlobe3D';
 import Spinner from '../components/common/Spinner';
 import Alert from '../components/common/Alert';
@@ -50,6 +52,7 @@ export default function DashboardPage() {
   const [notesData, setNotesData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [budgetRefresh, setBudgetRefresh] = useState(0);
 
   useEffect(() => {
     document.title = 'Dashboard | Vayu';
@@ -62,6 +65,7 @@ export default function DashboardPage() {
     try {
       const data = await dashboardService.getSummary(todayISO());
       setSummary(data);
+      setBudgetRefresh((c) => c + 1);
       notesService.getNotes(todayISO()).then(setNotesData).catch(() => {});
     } catch (err) {
       setError(err?.message || 'Failed to load dashboard. Please try again.');
@@ -361,6 +365,9 @@ export default function DashboardPage() {
               <RecentActivities activities={summary.recentActivities || []} />
             </section>
           )}
+
+          <BaselinePromptCard />
+          <BudgetJar refreshKey={budgetRefresh} />
         </>
       )}
     </div>

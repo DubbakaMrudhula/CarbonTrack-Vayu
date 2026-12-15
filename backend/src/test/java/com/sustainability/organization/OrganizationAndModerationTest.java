@@ -103,6 +103,7 @@ class OrganizationAndModerationTest {
             .name("GreenWorks")
             .memberInviteCode("MEM1234567")
             .managerInviteCode("MGR1234567")
+            .verificationStatus("VERIFIED")
             .build();
 
         SecurityContextHolder.getContext().setAuthentication(

@@ -301,6 +301,10 @@ export const handlers = [
     return HttpResponse.json(filtered);
   }),
 
+  http.get(`${BASE_URL}/public/emission-factors`, () => {
+    return HttpResponse.json(MOCK_FACTORS);
+  }),
+
   http.post(`${BASE_URL}/activities`, async ({ request }) => {
     const body = await request.json();
     const factor = MOCK_FACTORS.find((f) => f.activityType === body.activityType);

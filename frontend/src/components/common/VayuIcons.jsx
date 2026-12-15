@@ -435,3 +435,11 @@ export function LightbulbIcon({ size = 16, className = '' }) {
   );
 }
 
+export function ChevronDownIcon({ size = 14, className = '' }) {
+  return (
+    <svg {...iconProps(size, className)}>
+      <polyline points="6 9 12 15 18 9" />
+    </svg>
+  );
+}
+

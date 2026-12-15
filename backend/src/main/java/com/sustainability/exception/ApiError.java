@@ -26,6 +26,8 @@ public class ApiError {
 
     private String error;
 
+    private String code;
+
     private String message;
 
     private String path;

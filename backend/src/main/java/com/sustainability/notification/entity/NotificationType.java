@@ -6,6 +6,7 @@ public enum NotificationType {
     GOAL_ACHIEVED,
     GOAL_FAILED,
     BADGE_EARNED,
-    COMMUNITY_NOTICE
+    COMMUNITY_NOTICE,
+    CHALLENGE_COMPLETED
 }
 

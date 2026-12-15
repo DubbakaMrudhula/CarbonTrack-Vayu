@@ -11,6 +11,8 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import java.nio.charset.StandardCharsets;
+
 @RestController
 @RequestMapping("/api/reports")
 @PreAuthorize("hasRole('USER')")
@@ -33,5 +35,18 @@ public class ReportController {
         headers.setContentLength(pdfBytes.length);
 
         return ResponseEntity.ok().headers(headers).body(pdfBytes);
+    }
+
+    @GetMapping("/monthly/csv")
+    public ResponseEntity<byte[]> downloadMonthlyCsv(@RequestParam String month) {
+        byte[] csvBytes = monthlyReportService.generateMonthlyCsv(month);
+        String filename = "vayu-monthly-data-" + month.trim() + ".csv";
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(new MediaType("text", "csv", StandardCharsets.UTF_8));
+        headers.setContentDisposition(ContentDisposition.attachment().filename(filename).build());
+        headers.setContentLength(csvBytes.length);
+
+        return ResponseEntity.ok().headers(headers).body(csvBytes);
     }
 }

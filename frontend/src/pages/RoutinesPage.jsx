@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
+import { useLocation } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import PageHeader from '../components/common/PageHeader';
 import Button from '../components/common/Button';
@@ -15,6 +16,7 @@ const MAX_ROUTINES = 20;
 
 export default function RoutinesPage() {
   const { t } = useTranslation();
+  const location = useLocation();
   const [routines, setRoutines] = useState([]);
   const [factors, setFactors] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -55,11 +57,28 @@ export default function RoutinesPage() {
     loadData();
   }, [loadData]);
 
+  useEffect(() => {
+    const prefill = location.state?.prefillRoutine;
+    if (prefill && !loading) {
+      setEditingRoutine({
+        name: '',
+        category: prefill.category || 'TRANSPORTATION',
+        activityType: prefill.activityType || '',
+        unit: prefill.unit || '',
+        quantity: prefill.quantity ?? '',
+        daysOfWeek: ['MON', 'TUE', 'WED', 'THU', 'FRI'],
+        autoLog: false
+      });
+      setFormError('');
+      setFormOpen(true);
+    }
+  }, [location.state, loading]);
+
   async function handleSaveRoutine(payload) {
     setSubmitting(true);
     setFormError('');
     try {
-      if (editingRoutine) {
+      if (editingRoutine?.id) {
         await routineService.updateRoutine(editingRoutine.id, payload);
       } else {
         await routineService.createRoutine(payload);

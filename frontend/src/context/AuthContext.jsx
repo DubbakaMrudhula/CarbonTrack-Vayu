@@ -79,6 +79,11 @@ export function AuthProvider({ children }) {
     setUser(data.user);
     localStorage.setItem('vayu_token', data.token);
     localStorage.setItem('vayu_user', JSON.stringify(data.user));
+    localStorage.setItem('vayu.welcomeCard', JSON.stringify({
+      name: data?.user?.name || formData?.name || '',
+      role: data?.user?.role || 'USER',
+      organizationName: formData?.organizationName || ''
+    }));
     return data;
   };
 
@@ -88,6 +93,13 @@ export function AuthProvider({ children }) {
     setUser(data.user);
     localStorage.setItem('vayu_token', data.token);
     localStorage.setItem('vayu_user', JSON.stringify(data.user));
+    if (data?.newUser) {
+      localStorage.setItem('vayu.welcomeCard', JSON.stringify({
+        name: data?.user?.name || '',
+        role: data?.user?.role || 'USER',
+        organizationName: payload?.organizationName || ''
+      }));
+    }
     return data;
   };
 
@@ -96,6 +108,7 @@ export function AuthProvider({ children }) {
     setUser(null);
     localStorage.removeItem('vayu_token');
     localStorage.removeItem('vayu_user');
+    localStorage.removeItem('vayu.welcomeCard');
   };
 
   const updateUserSummary = (updatedUser) => {
@@ -105,6 +118,7 @@ export function AuthProvider({ children }) {
 
   const role = user?.role || null;
   const isAdmin = role === 'ADMIN';
+  const isOrganization = role === 'ORGANIZATION';
 
   return (
     <AuthContext.Provider
@@ -113,6 +127,7 @@ export function AuthProvider({ children }) {
         token,
         role,
         isAdmin,
+        isOrganization,
         loading,
         isAuthenticated: !!token,
         login,

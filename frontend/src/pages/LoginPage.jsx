@@ -5,14 +5,23 @@ import { validateEmail } from '../utils/validators';
 import InputField from '../components/common/InputField';
 import Button from '../components/common/Button';
 import Alert from '../components/common/Alert';
+import SegmentedControl from '../components/common/SegmentedControl';
 import GoogleContinueButton from '../components/auth/GoogleContinueButton';
 import { VayuMark } from '../components/common/VayuIcons';
+
+const ACCOUNT_OPTIONS = [
+  { value: 'USER', label: 'Personal User' },
+  { value: 'ORGANIZATION', label: 'Organization' }
+];
 
 export default function LoginPage() {
   const { login } = useAuth();
   const navigate = useNavigate();
   const location = useLocation();
 
+  const [accountType, setAccountType] = useState(() =>
+    location.state?.accountType === 'ORGANIZATION' ? 'ORGANIZATION' : 'USER'
+  );
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [errors, setErrors] = useState({});
@@ -24,14 +33,18 @@ export default function LoginPage() {
   }, []);
 
   function resolveDestination(userData) {
-    const isAdminUser = userData?.role === 'ADMIN';
+    const role = userData?.role;
     const requestedPath = location.state?.from?.pathname;
     if (requestedPath) {
-      const isRequestedAdmin = requestedPath.startsWith('/admin');
-      if (isAdminUser && isRequestedAdmin) return requestedPath;
-      if (!isAdminUser && !isRequestedAdmin) return requestedPath;
+      if (role === 'ADMIN' && requestedPath.startsWith('/admin')) return requestedPath;
+      if (role === 'ORGANIZATION' && requestedPath.startsWith('/org')) return requestedPath;
+      if (role === 'USER' && !requestedPath.startsWith('/admin') && !requestedPath.startsWith('/org')) {
+        return requestedPath;
+      }
     }
-    return isAdminUser ? '/admin' : '/dashboard';
+    if (role === 'ADMIN') return '/admin';
+    if (role === 'ORGANIZATION') return '/org';
+    return '/dashboard';
   }
 
   function validate() {
@@ -53,7 +66,11 @@ export default function LoginPage() {
     setErrors({});
     setLoading(true);
     try {
-      const data = await login({ email: email.trim().toLowerCase(), password });
+      const data = await login({
+        email: email.trim().toLowerCase(),
+        password,
+        accountType
+      });
       navigate(resolveDestination(data?.user), { replace: true });
     } catch (err) {
       const msg = err?.message || 'Sign in failed. Please try again.';
@@ -71,8 +88,22 @@ export default function LoginPage() {
         </div>
         <h1 className="auth-title">Vayu</h1>
         <p className="auth-subtitle">
-          Log daily activities and see your carbon footprint in kg CO2e.
+          {accountType === 'ORGANIZATION'
+            ? 'Sign in to your organization dashboard, manage invites, and track team sustainability.'
+            : 'Log daily activities and see your carbon footprint in kg CO2e.'}
         </p>
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>
+        <SegmentedControl
+          options={ACCOUNT_OPTIONS}
+          value={accountType}
+          onChange={(val) => {
+            setAccountType(val);
+            setServerError('');
+          }}
+          ariaLabel="Account sign-in type"
+        />
       </div>
 
       {serverError && (
@@ -83,6 +114,7 @@ export default function LoginPage() {
 
       <GoogleContinueButton
         disabled={loading}
+        accountType={accountType}
         onSuccess={(data) => navigate(resolveDestination(data?.user), { replace: true })}
         onError={(msg) => setServerError(msg)}
       />
@@ -94,7 +126,7 @@ export default function LoginPage() {
       <form onSubmit={handleSubmit} noValidate>
         <InputField
           id="email"
-          label="Email address"
+          label={accountType === 'ORGANIZATION' ? 'Organization email' : 'Email address'}
           type="email"
           value={email}
           onChange={(e) => setEmail(e.target.value)}
@@ -124,7 +156,9 @@ export default function LoginPage() {
 
       <div className="auth-links">
         <span>New to Vayu?</span>{' '}
-        <Link to="/register">Create an account</Link>
+        <Link to="/register" state={{ accountType }}>
+          {accountType === 'ORGANIZATION' ? 'Register organization' : 'Create an account'}
+        </Link>
       </div>
     </div>
   );

@@ -14,6 +14,7 @@ import lombok.Setter;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.UUID;
 
 @Getter
@@ -39,6 +40,8 @@ public class ActivityRequest {
     @NotNull(message = "Log date is required")
     @PastOrPresent(message = "Log date cannot be in the future")
     private LocalDate logDate;
+
+    private LocalTime timeOfDay;
 
     private String notes;
 

@@ -11,5 +11,7 @@ public interface OrganizationRepository extends JpaRepository<Organization, Long
 
     Optional<Organization> findByManagerInviteCode(String code);
 
+    Optional<Organization> findByOwnerUserId(Long ownerUserId);
+
     boolean existsByMemberInviteCodeOrManagerInviteCode(String memberCode, String managerCode);
 }

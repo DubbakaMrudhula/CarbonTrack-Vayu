@@ -22,7 +22,10 @@ function buildRecentMonths(count = 25) {
   return months;
 }
 
-export default function OrgDashboardView() {
+export default function OrgDashboardView({
+  fetchDashboard = null,
+  exportCsv = null
+} = {}) {
   const { t } = useTranslation();
   const monthOptions = useMemo(() => buildRecentMonths(25), []);
   const [month, setMonth] = useState(monthOptions[0]);
@@ -41,7 +44,9 @@ export default function OrgDashboardView() {
     setLoading(true);
     setError('');
     try {
-      const res = await organizationService.getDashboard(selectedMonth);
+      const res = fetchDashboard
+        ? await fetchDashboard(selectedMonth)
+        : await organizationService.getDashboard(selectedMonth);
       setDashboard(res);
     } catch (err) {
       setError(err?.message || t('errors.generic'));
@@ -54,7 +59,9 @@ export default function OrgDashboardView() {
     setExporting(true);
     setError('');
     try {
-      const blob = await organizationService.exportDashboardCsv(month);
+      const blob = exportCsv
+        ? await exportCsv(month)
+        : await organizationService.exportDashboardCsv(month);
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
@@ -95,21 +102,38 @@ export default function OrgDashboardView() {
 
   return (
     <div>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', flexWrap: 'wrap', gap: '12px', marginBottom: '20px' }}>
-        <div>
-          <label htmlFor="org-month-select" className="form-label" style={{ display: 'block', marginBottom: '4px' }}>
-            {t('insights.selectMonth')}
-          </label>
-          <select
-            id="org-month-select"
-            className="form-select"
-            value={month}
-            onChange={(e) => setMonth(e.target.value)}
-          >
-            {monthOptions.map((m) => (
-              <option key={m} value={m}>{m}</option>
-            ))}
-          </select>
+      <section
+        className="studio-panel"
+        style={{
+          padding: '14px 18px',
+          marginBottom: '20px',
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          flexWrap: 'wrap',
+          gap: '12px'
+        }}
+      >
+        <div className="section-heading-with-icon" style={{ gap: '10px' }}>
+          <span className="section-header-emblem" aria-hidden="true">
+            <CalendarIcon size={16} />
+          </span>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <label htmlFor="org-month-select" className="form-label" style={{ margin: 0 }}>
+              {t('insights.selectMonth')}
+            </label>
+            <select
+              id="org-month-select"
+              className="form-select"
+              style={{ width: 'auto', minWidth: '140px' }}
+              value={month}
+              onChange={(e) => setMonth(e.target.value)}
+            >
+              {monthOptions.map((m) => (
+                <option key={m} value={m}>{m}</option>
+              ))}
+            </select>
+          </div>
         </div>
 
         {dashboard?.available && (
@@ -117,7 +141,7 @@ export default function OrgDashboardView() {
             {t('org.exportCsv')}
           </Button>
         )}
-      </div>
+      </section>
 
       {error && <Alert variant="danger">{error}</Alert>}
       {loading && <Spinner label={t('common.loading')} />}
@@ -133,7 +157,14 @@ export default function OrgDashboardView() {
 
       {!loading && !error && dashboard && dashboard.available && (
         <>
-          <div className="stat-cards-row" style={{ marginBottom: '20px' }}>
+          <div
+            style={{
+              display: 'grid',
+              gridTemplateColumns: 'repeat(auto-fit, minmax(210px, 1fr))',
+              gap: '16px',
+              marginBottom: '20px'
+            }}
+          >
             <StatCard
               accent
               label={t('org.teamTotalLabel')}

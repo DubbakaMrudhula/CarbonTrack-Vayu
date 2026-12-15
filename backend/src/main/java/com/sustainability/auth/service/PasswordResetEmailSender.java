@@ -71,7 +71,7 @@ public class PasswordResetEmailSender {
         }
     }
 
-    protected JavaMailSenderImpl buildMailSender(AppProperties.PasswordReset config) {
+    public JavaMailSenderImpl buildMailSender(AppProperties.PasswordReset config) {
         String host = config.getSmtpHost().trim();
         int port = config.getSmtpPort() > 0 ? config.getSmtpPort() : 587;
 
@@ -106,7 +106,7 @@ public class PasswordResetEmailSender {
         return mailSender;
     }
 
-    String resolveFromAddress(AppProperties.PasswordReset config) {
+    public String resolveFromAddress(AppProperties.PasswordReset config) {
         String configuredFrom = config.getFromEmail() != null ? config.getFromEmail().trim() : "";
         if (StringUtils.hasText(configuredFrom) && !"no-reply@vayu.local".equalsIgnoreCase(configuredFrom)) {
             return configuredFrom;

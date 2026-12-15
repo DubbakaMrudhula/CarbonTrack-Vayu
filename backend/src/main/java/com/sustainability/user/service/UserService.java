@@ -1,5 +1,6 @@
 package com.sustainability.user.service;
 
+import com.sustainability.crew.service.CrewService;
 import com.sustainability.exception.ResourceNotFoundException;
 import com.sustainability.user.dto.ChangePasswordRequest;
 import com.sustainability.user.dto.DeleteAccountRequest;
@@ -12,6 +13,8 @@ import com.sustainability.user.entity.UserPreference;
 import com.sustainability.user.mapper.UserMapper;
 import com.sustainability.user.repository.UserPreferenceRepository;
 import com.sustainability.user.repository.UserRepository;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -26,6 +29,7 @@ public class UserService {
     private final UserPreferenceRepository userPreferenceRepository;
     private final PasswordEncoder passwordEncoder;
     private final UserMapper userMapper;
+    private final ObjectProvider<CrewService> crewServiceProvider;
 
     public UserService(
         UserRepository userRepository,
@@ -33,10 +37,22 @@ public class UserService {
         PasswordEncoder passwordEncoder,
         UserMapper userMapper
     ) {
+        this(userRepository, userPreferenceRepository, passwordEncoder, userMapper, null);
+    }
+
+    @Autowired
+    public UserService(
+        UserRepository userRepository,
+        UserPreferenceRepository userPreferenceRepository,
+        PasswordEncoder passwordEncoder,
+        UserMapper userMapper,
+        ObjectProvider<CrewService> crewServiceProvider
+    ) {
         this.userRepository = userRepository;
         this.userPreferenceRepository = userPreferenceRepository;
         this.passwordEncoder = passwordEncoder;
         this.userMapper = userMapper;
+        this.crewServiceProvider = crewServiceProvider;
     }
 
     private User getAuthenticatedUser() {
@@ -122,6 +138,11 @@ public class UserService {
 
         if (user.getPasswordHash() == null || !passwordEncoder.matches(request.getPassword(), user.getPasswordHash())) {
             throw new BadCredentialsException("Incorrect password");
+        }
+
+        CrewService crewService = crewServiceProvider != null ? crewServiceProvider.getIfAvailable() : null;
+        if (crewService != null) {
+            crewService.handleAccountDeletion(user);
         }
 
         userRepository.delete(user);

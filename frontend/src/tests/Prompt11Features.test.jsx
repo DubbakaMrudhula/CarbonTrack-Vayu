@@ -4,6 +4,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import '../i18n';
 import i18n from '../i18n';
+import { changeAppLanguage, resolveInitialLanguage, SUPPORTED_LANGS } from '../i18n';
 import LanguageSelect from '../components/common/LanguageSelect';
 import ModeComparisonChart from '../components/planner/ModeComparisonChart';
 import WhatIfTab from '../components/planner/WhatIfTab';
@@ -33,8 +34,38 @@ describe('Prompt 11 Frontend Features', () => {
     await i18n.changeLanguage('en');
   });
 
+  it('uses the current language preference when the legacy preference is unsupported', () => {
+    localStorage.setItem('vayu_language', 'zz');
+    localStorage.setItem('vayu.lang', 'hi-IN');
+
+    expect(resolveInitialLanguage()).toBe('hi');
+  });
+
+  it('registers 100 Indian and global languages in SUPPORTED_LANGS', () => {
+    expect(SUPPORTED_LANGS.length).toBe(100);
+    expect(SUPPORTED_LANGS).toContain('ta');
+    expect(SUPPORTED_LANGS).toContain('bn');
+    expect(SUPPORTED_LANGS).toContain('ja');
+    expect(SUPPORTED_LANGS).toContain('es');
+  });
+
+  it('loads a bundled non-eager locale on demand', async () => {
+    expect(SUPPORTED_LANGS).toContain('fr');
+    await changeAppLanguage('fr');
+
+    expect(i18n.language).toBe('fr');
+    expect(i18n.hasResourceBundle('fr', 'translation')).toBe(true);
+    expect(i18n.t('common.cancel')).toBe('Annuler');
+    expect(document.documentElement.lang).toBe('fr');
+    expect(document.documentElement.dir).toBe('ltr');
+  });
+
   it('LanguageSelect persists vayu.lang, sets document lang, and getLocalizedDisplayName falls back to English', async () => {
-    render(<LanguageSelect />);
+    render(
+      <LanguageProvider>
+        <LanguageSelect />
+      </LanguageProvider>
+    );
     const select = screen.getByLabelText(/language/i);
 
     fireEvent.change(select, { target: { value: 'hi' } });

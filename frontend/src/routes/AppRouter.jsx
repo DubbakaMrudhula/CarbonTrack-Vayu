@@ -3,10 +3,12 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import useAuth from '../hooks/useAuth';
 
 import MainLayout from '../layouts/MainLayout';
+import OrgLayout from '../layouts/OrgLayout';
 import AdminLayout from '../layouts/AdminLayout';
 import AuthLayout from '../layouts/AuthLayout';
 import LegalLayout from '../layouts/LegalLayout';
 import UserRoute from './UserRoute';
+import OrgRoute from './OrgRoute';
 import AdminRoute from './AdminRoute';
 
 import LandingPage from '../pages/LandingPage';
@@ -24,6 +26,14 @@ import ProfilePage from '../pages/ProfilePage';
 import SettingsPage from '../pages/SettingsPage';
 import GoalsPage from '../pages/GoalsPage';
 import BadgesPage from '../pages/BadgesPage';
+import TrophyRoomPage from '../pages/TrophyRoomPage';
+import EcoWorldPage from '../pages/EcoWorldPage';
+import DuelsPage from '../pages/DuelsPage';
+import OffsetsPage from '../pages/OffsetsPage';
+import VayuCityPage from '../pages/VayuCityPage';
+import ListenWeekPage from '../pages/ListenWeekPage';
+import FutureYouPage from '../pages/FutureYouPage';
+import LevelsPage from '../pages/LevelsPage';
 import PlannerPage from '../pages/PlannerPage';
 import RoutinesPage from '../pages/RoutinesPage';
 import InsightsPage from '../pages/InsightsPage';
@@ -32,6 +42,16 @@ import LeaderboardPage from '../pages/LeaderboardPage';
 import CommunityProfilePage from '../pages/CommunityProfilePage';
 import OrganizationPage from '../pages/OrganizationPage';
 import OrganizationDashboardPage from '../pages/OrganizationDashboardPage';
+import ExplorePage from '../pages/ExplorePage';
+import WrappedPage from '../pages/WrappedPage';
+import ChallengesPage from '../pages/ChallengesPage';
+import CrewsPage from '../pages/CrewsPage';
+import BaselinePage from '../pages/BaselinePage';
+import GamePage from '../pages/GamePage';
+import SupportPage from '../pages/SupportPage';
+import OrgPortalDashboardPage from '../pages/org/OrgPortalDashboardPage';
+import OrgPortalMembersPage from '../pages/org/OrgPortalMembersPage';
+import OrgPortalAccountPage from '../pages/org/OrgPortalAccountPage';
 
 import AdminOverviewPage from '../pages/admin/AdminOverviewPage';
 import AdminUsersPage from '../pages/admin/AdminUsersPage';
@@ -39,14 +59,16 @@ import AdminAnalyticsPage from '../pages/admin/AdminAnalyticsPage';
 import AdminEmissionFactorsPage from '../pages/admin/AdminEmissionFactorsPage';
 import AdminCommunityPage from '../pages/admin/AdminCommunityPage';
 import AdminOrganizationsPage from '../pages/admin/AdminOrganizationsPage';
+import AdminSupportPage from '../pages/admin/AdminSupportPage';
 import AdminAuditLogPage from '../pages/admin/AdminAuditLogPage';
 import AdminAccountPage from '../pages/admin/AdminAccountPage';
 
 function AuthGuard({ children }) {
-  const { isAuthenticated, isAdmin, loading } = useAuth();
+  const { isAuthenticated, isAdmin, isOrganization, loading } = useAuth();
   if (loading) return null;
   if (isAuthenticated) {
-    return <Navigate to={isAdmin ? '/admin' : '/dashboard'} replace />;
+    const dest = isAdmin ? '/admin' : isOrganization ? '/org' : '/dashboard';
+    return <Navigate to={dest} replace />;
   }
   return children;
 }
@@ -70,6 +92,7 @@ export default function AppRouter() {
     <Routes>
       {/* Public Landing Page */}
       <Route path="/" element={<LandingPage />} />
+      <Route path="/game" element={<GamePage />} />
 
       {/* Public auth routes */}
       <Route
@@ -139,6 +162,14 @@ export default function AppRouter() {
           <Route path="/my-activities" element={<MyActivitiesPage />} />
           <Route path="/goals" element={<GoalsPage />} />
           <Route path="/badges" element={<BadgesPage />} />
+          <Route path="/trophies" element={<TrophyRoomPage />} />
+          <Route path="/eco-world" element={<EcoWorldPage />} />
+          <Route path="/vayu-city" element={<VayuCityPage />} />
+          <Route path="/listen-week" element={<ListenWeekPage />} />
+          <Route path="/future-you" element={<FutureYouPage />} />
+          <Route path="/levels" element={<LevelsPage />} />
+          <Route path="/duels" element={<DuelsPage />} />
+          <Route path="/offsets" element={<OffsetsPage />} />
           <Route path="/planner" element={<PlannerPage />} />
           <Route path="/routines" element={<RoutinesPage />} />
           <Route path="/analytics" element={<InsightsPage />} />
@@ -148,8 +179,24 @@ export default function AppRouter() {
           <Route path="/community/u/:username" element={<CommunityProfilePage />} />
           <Route path="/organization" element={<OrganizationPage />} />
           <Route path="/organization/dashboard" element={<OrganizationDashboardPage />} />
+          <Route path="/explore" element={<ExplorePage />} />
+          <Route path="/wrapped" element={<WrappedPage />} />
+          <Route path="/challenges" element={<ChallengesPage />} />
+          <Route path="/crews" element={<CrewsPage />} />
+          <Route path="/baseline" element={<BaselinePage />} />
           <Route path="/profile" element={<ProfilePage />} />
           <Route path="/settings" element={<SettingsPage />} />
+          <Route path="/support" element={<SupportPage />} />
+        </Route>
+      </Route>
+
+      {/* Protected organization account routes */}
+      <Route element={<OrgRoute />}>
+        <Route element={<OrgLayout />}>
+          <Route path="/org" element={<OrgPortalDashboardPage />} />
+          <Route path="/org/members" element={<OrgPortalMembersPage />} />
+          <Route path="/org/support" element={<SupportPage />} />
+          <Route path="/org/account" element={<OrgPortalAccountPage />} />
         </Route>
       </Route>
 
@@ -163,6 +210,7 @@ export default function AppRouter() {
           <Route path="/admin/emission-factors" element={<AdminEmissionFactorsPage />} />
           <Route path="/admin/community" element={<AdminCommunityPage />} />
           <Route path="/admin/organizations" element={<AdminOrganizationsPage />} />
+          <Route path="/admin/support" element={<AdminSupportPage />} />
           <Route path="/admin/audit-log" element={<AdminAuditLogPage />} />
           <Route path="/admin/account" element={<AdminAccountPage />} />
         </Route>

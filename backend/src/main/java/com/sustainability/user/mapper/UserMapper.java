@@ -42,6 +42,7 @@ public class UserMapper {
             .householdSize(preferences.getHouseholdSize())
             .focusCategories(preferences.getFocusCategories())
             .weeklyTargetKg(preferences.getWeeklyTargetKg())
+            .baselinePromptDismissed(preferences.isBaselinePromptDismissed())
             .updatedAt(preferences.getUpdatedAt())
             .build();
     }

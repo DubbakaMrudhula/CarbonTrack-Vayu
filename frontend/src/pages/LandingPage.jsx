@@ -27,6 +27,10 @@ import {
   TrendingUpIcon
 } from '../components/common/VayuIcons';
 import ChartAxisLegend from '../components/common/ChartAxisLegend';
+import publicFactorService from '../api/publicFactorService';
+import { filterEligibleGameFactors } from '../components/game/gameLogic';
+import solixWindHillsImg from '../assets/solix-wind-hills.jpg';
+import vayuHeroTreeImg from '../assets/vayu-hero-tree.jpg';
 import '../styles/landing.css';
 
 const STEPS = [
@@ -92,12 +96,23 @@ const IMPACT_BARS = [42, 68, 46, 78, 54, 70, 88, 60, 82, 56];
 export default function LandingPage() {
   const { isAuthenticated, isAdmin } = useAuth();
   const [selectedCategory, setSelectedCategory] = useState('TRANSPORTATION');
+  const [showGameSection, setShowGameSection] = useState(false);
+  const [solutionAudience, setSolutionAudience] = useState('INDIVIDUAL');
   const primaryTarget = isAuthenticated ? (isAdmin ? '/admin' : '/dashboard') : '/register';
   const primaryLabel = isAuthenticated ? (isAdmin ? 'Open Admin' : 'Open Dashboard') : 'Get started';
   const selectedCatObj = CATEGORIES.find((c) => c.id === selectedCategory) || CATEGORIES[0];
 
   useEffect(() => {
     document.title = 'Vayu | Personal Carbon Footprint Tracker';
+    let active = true;
+    publicFactorService.getPublicFactors()
+      .then((list) => {
+        if (active && filterEligibleGameFactors(Array.isArray(list) ? list : []).length >= 4) {
+          setShowGameSection(true);
+        }
+      })
+      .catch(() => {});
+    return () => { active = false; };
   }, []);
 
   return (
@@ -105,7 +120,7 @@ export default function LandingPage() {
       <UpdateBanner />
       <OfflineBanner />
 
-      <header className="landing-header-bar">
+      <header className="landing-header-bar ecollide-compact-header">
         <div className="landing-nav">
           <Link to="/" className="landing-brand" aria-label="Vayu home">
             <span className="landing-brand-icon" aria-hidden="true">
@@ -116,6 +131,7 @@ export default function LandingPage() {
 
           <nav className="landing-nav-pill" aria-label="Primary sections">
             <a href="#hero" className="landing-nav-link active">Home</a>
+            <a href="#ecosystem" className="landing-nav-link">Ecosystem</a>
             <a href="#features" className="landing-nav-link">Features</a>
             <a href="#how-it-works" className="landing-nav-link">How it works</a>
             <a href="#collective" className="landing-nav-link">Collective impact</a>
@@ -140,54 +156,228 @@ export default function LandingPage() {
       </header>
 
       <main>
-        {/* 1. Aurora Hero with Borderless 3D Earth */}
-        <section id="hero" className="landing-hero-band">
-          <div className="landing-aurora-glow hero-aurora" aria-hidden="true" />
-          <div className="landing-hero">
-            <div className="landing-hero-left">
-              <div className="landing-eyebrow-pill">
-                <span className="eyebrow-diamond" aria-hidden="true" />
-                <span>A LITTLE AWARENESS. A LASTING DIFFERENCE.</span>
-              </div>
+        {/* 1. Primary Solix-Inspired Wind-Hills Hero with White Cutout Stats */}
+        <section id="hero" className="solix-showcase-section solix-primary-hero" aria-label="Carbon Solutions for a Greener Planet">
+          <div className="solix-card">
+            <div
+              className="solix-card-bg"
+              style={{ backgroundImage: `url(${solixWindHillsImg})` }}
+              aria-hidden="true"
+            />
+            <div className="solix-card-scrim" aria-hidden="true" />
 
-              <h1 className="landing-hero-title">
-                A Greener Tomorrow.
-                <span className="landing-hero-highlight">Starts With You</span>
-              </h1>
-
-              <p className="landing-hero-desc">
-                Measure, understand and reduce your environmental impact with intelligent carbon
-                analytics and offline activity logging.
-              </p>
-
-              <div className="landing-hero-buttons">
-                <Link to={primaryTarget} className="landing-btn-primary">
-                  <span>{isAuthenticated ? 'Go to Workspace' : 'Start Tracking'}</span>
-                  <ArrowRightIcon size={14} />
-                </Link>
-                <a href="#features" className="landing-btn-secondary">
-                  <span>Explore Vayu</span>
-                  <ArrowRightIcon size={14} />
-                </a>
-              </div>
-
-              <div className="hero-micro-meta">
-                <span>
-                  <ShieldCheckIcon size={13} />
-                  Private by design
+            <div className="solix-card-top">
+              <Link to="/" className="solix-brand">
+                <span className="solix-brand-icon" aria-hidden="true">
+                  <VayuMark size={18} />
                 </span>
-                <span className="meta-dot" aria-hidden="true" />
-                <span>Free personal workspace</span>
-                <span className="meta-dot" aria-hidden="true" />
-                <span>Installable PWA</span>
+                <span>Vayu</span>
+              </Link>
+              <nav className="solix-nav" aria-label="Showcase links">
+                <a href="#hero">Home</a>
+                <a href="#carbon-tree">Footprint</a>
+                <a href="#features-grid">Features</a>
+                <a href="#solutions">Solutions</a>
+                <a href="#collective">About Us</a>
+              </nav>
+              <div className="solix-top-right">
+                {!isAuthenticated && (
+                  <Link to="/login" className="solix-login-link">
+                    Log in
+                  </Link>
+                )}
+                <LanguageSelect className="solix-lang-select" />
+                <Link to="/support" className="solix-contact-pill">
+                  <span>Contact Us</span>
+                  <span className="solix-circle-arrow light" aria-hidden="true">
+                    <ArrowRightIcon size={12} />
+                  </span>
+                </Link>
               </div>
-
-              <a href="#showcase" className="hero-scroll-cue">
-                <span>Scroll to discover</span>
-                <ArrowRightIcon size={12} />
-              </a>
             </div>
 
+            <div className="solix-card-body">
+              <div className="solix-eyebrow">New AI Technology 2026</div>
+              <h1 className="solix-title">
+                Carbon Solutions for
+                <br />
+                a Greener Planet
+              </h1>
+              <p className="solix-desc">
+                <strong>Starts With You</strong> - Discover personal &amp; team sustainability with our Gemini AI eco-coach and photo scanner.
+              </p>
+              <Link to={primaryTarget} className="solix-get-started">
+                <span>{isAuthenticated ? 'Go to Workspace' : 'Start Tracking'}</span>
+                <span className="solix-circle-arrow dark" aria-hidden="true">
+                  <ArrowRightIcon size={12} />
+                </span>
+              </Link>
+            </div>
+
+            <div className="solix-stats-cutout">
+              <div className="solix-stat-item">
+                <div className="solix-stat-value">100</div>
+                <div className="solix-stat-label">Indian &amp; global languages supported</div>
+              </div>
+              <div className="solix-stat-item">
+                <div className="solix-stat-value">4</div>
+                <div className="solix-stat-label">Core footprint categories tracked</div>
+              </div>
+              <div className="solix-stat-item">
+                <div className="solix-stat-value">24/7</div>
+                <div className="solix-stat-label">Gemini Eco-Coach &amp; Photo Scan</div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        {/* 1a. Centered Dark Carbon Footprint Hero + 3D Tree */}
+        <section id="carbon-tree" className="vayu-tree-hero">
+          <div className="vayu-tree-inner">
+            <h2 className="vayu-tree-heading">
+              YOUR <span className="vayu-tree-mint">CARBON</span> FOOTPRINT
+            </h2>
+            <p className="vayu-tree-sub">
+              Join a global movement toward sustainability. Monitor your carbon emissions in real time
+              and discover practical ways to reduce your daily footprint.
+            </p>
+            <div className="vayu-tree-actions">
+              <Link to={primaryTarget} className="vayu-tree-btn-primary">
+                Calculate Footprints
+              </Link>
+              <Link to={isAuthenticated ? primaryTarget : '/register'} className="vayu-tree-btn-outline">
+                Get Started
+              </Link>
+            </div>
+            <div className="vayu-tree-stage">
+              <img src={vayuHeroTreeImg} alt="Stylized green sustainability tree" className="vayu-tree-img" />
+            </div>
+          </div>
+        </section>
+
+        {/* 1b. Features We Provide 2x2 Bento */}
+        <section id="features-grid" className="vayu-features-provide">
+          <div className="landing-container">
+            <h2 className="vayu-steps-heading">FEATURES WE PROVIDE</h2>
+            <p className="vayu-steps-sub">All-in-one carbon tracking for individuals, families, and organizations.</p>
+            <div className="vayu-provide-grid">
+              <article className="vayu-provide-card">
+                <div>
+                  <h3>REAL-TIME EMISSION CALCULATOR</h3>
+                  <p>Calculate transport, power, food, and shopping CO2e with transparent emission factors.</p>
+                </div>
+                <span className="vayu-provide-icon" aria-hidden="true"><BarChartIcon size={20} /></span>
+              </article>
+              <article className="vayu-provide-card">
+                <div>
+                  <h3>SUSTAINABILITY DASHBOARD</h3>
+                  <p>Visual heatmaps, monthly CSV sheets, Wrapped cards, and 7-day email digests.</p>
+                </div>
+                <span className="vayu-provide-icon" aria-hidden="true"><TrendingUpIcon size={20} /></span>
+              </article>
+              <article className="vayu-provide-card">
+                <div>
+                  <h3>GEMINI AI PHOTO SCAN &amp; CHAT</h3>
+                  <p>Upload any photo for automatic emission estimation or chat live with Vayu Eco-Coach.</p>
+                </div>
+                <span className="vayu-provide-icon" aria-hidden="true"><LightbulbIcon size={20} /></span>
+              </article>
+              <article className="vayu-provide-card is-dark">
+                <div>
+                  <h3>ORGANIZATION &amp; SUPPORT HUB</h3>
+                  <p>Team invite codes, shared org analytics, and two-tier member-to-admin ticket escalation.</p>
+                </div>
+                <span className="vayu-provide-icon" aria-hidden="true"><ShieldCheckIcon size={20} /></span>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* 1d. Solutions Built For Everyone */}
+        <section id="solutions" className="vayu-solutions-band">
+          <div className="landing-container vayu-solutions-inner">
+            <h2 className="vayu-solutions-heading">SOLUTIONS BUILT FOR EVERYONE</h2>
+            <p className="vayu-solutions-sub">Whether you are a personal tracker or an organization, Vayu scales with you.</p>
+
+            <div className="vayu-audience-switch" role="group" aria-label="Select audience">
+              <button
+                type="button"
+                className={solutionAudience === 'INDIVIDUAL' ? 'is-active' : ''}
+                onClick={() => setSolutionAudience('INDIVIDUAL')}
+              >
+                INDIVIDUAL
+              </button>
+              <button
+                type="button"
+                className={solutionAudience === 'BUSINESS' ? 'is-active' : ''}
+                onClick={() => setSolutionAudience('BUSINESS')}
+              >
+                ORGANIZATION
+              </button>
+            </div>
+
+            <div className="vayu-solutions-cards">
+              <article className={`vayu-solution-box ${solutionAudience === 'INDIVIDUAL' ? 'is-selected' : ''}`}>
+                <h3>INDIVIDUAL</h3>
+                <p>Track daily emissions, commute impact, diet footprint, goals, and eco-badges across 100 languages.</p>
+              </article>
+              <article className={`vayu-solution-box ${solutionAudience === 'BUSINESS' ? 'is-selected' : ''}`}>
+                <h3>ORGANIZATION</h3>
+                <p>Generate team emission reports, invite members with codes, and manage member support tickets.</p>
+              </article>
+            </div>
+
+            <div className="vayu-tree-actions" style={{ marginTop: '24px' }}>
+              <Link to={primaryTarget} className="vayu-tree-btn-primary">
+                Explore Workspace
+              </Link>
+              <Link to="/support" className="vayu-tree-btn-outline">
+                Contact Support
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        {/* 1b. Ecollide-Inspired Eco-System Pillar Strip */}
+        <section id="ecosystem" className="landing-ecosystem-band">
+          <div className="landing-container">
+            <div className="ecosystem-grid">
+              <article className="ecosystem-node">
+                <span className="ecosystem-num">01</span>
+                <h3>Personal Carbon Ledger</h3>
+                <p>Track commutes, power, meals, and purchases online or offline with transparent factors.</p>
+              </article>
+              <article className="ecosystem-node">
+                <span className="ecosystem-num">02</span>
+                <h3>Gemini AI &amp; Photo Scan</h3>
+                <p>Upload any photo for instant CO2e estimation or chat live with Vayu Eco-Coach.</p>
+              </article>
+              <article className="ecosystem-node">
+                <span className="ecosystem-num">03</span>
+                <h3>Organization Carbon Hub</h3>
+                <p>Unite teams with invite codes, shared dashboards, and two-tier support routing.</p>
+              </article>
+              <article className="ecosystem-node">
+                <span className="ecosystem-num">04</span>
+                <h3>Wrapped &amp; Weekly Digests</h3>
+                <p>Receive 7-day HTML summaries, monthly CSV sheets, and interactive Wrapped cards.</p>
+              </article>
+            </div>
+          </div>
+        </section>
+
+        {/* 1c. Interactive 3D Earth Showcase */}
+        <section className="landing-earth-showcase">
+          <div className="landing-container landing-earth-grid">
+            <div>
+              <span className="section-eyebrow">LIVE PLANETARY CONTEXT</span>
+              <h2 className="section-display-title">
+                See Every Choice <span className="title-mint">In Context.</span>
+              </h2>
+              <p className="section-subcopy" style={{ margin: '12px 0 0 0', textAlign: 'left' }}>
+                Explore how daily transport, clean energy, food, and mindful consumption connect to a shared global footprint.
+              </p>
+            </div>
             <div className="landing-hero-right">
               <EarthGlobe3D variant="dark" showHint={false} />
             </div>
@@ -445,6 +635,24 @@ export default function LandingPage() {
             </div>
           </div>
         </section>
+
+        {showGameSection && (
+          <section className="landing-section" aria-labelledby="landing-game-heading">
+            <div className="landing-section-inner" style={{ textAlign: 'center', maxWidth: '720px', margin: '0 auto', padding: '48px 24px' }}>
+              <span className="section-eyebrow">INTERACTIVE QUIZ</span>
+              <h2 id="landing-game-heading" className="landing-cta-title" style={{ fontSize: '28px', marginBottom: '12px' }}>
+                Guess the footprint
+              </h2>
+              <p className="landing-cta-sub" style={{ marginBottom: '20px' }}>
+                Compare everyday transport, electricity, and meal options using published active and verified emission factors.
+              </p>
+              <Link to="/game" className="landing-btn-horizon">
+                <span>Play the 5-round quiz</span>
+                <ArrowRightIcon size={14} />
+              </Link>
+            </div>
+          </section>
+        )}
 
         {/* 6. Horizon Aurora Closing CTA */}
         <section id="contact" className="landing-cta-horizon">

@@ -1,10 +1,12 @@
 package com.sustainability.emission.service;
 
+import com.sustainability.analytics.listener.AnalyticsCacheEvictionListener;
 import com.sustainability.emission.dto.EmissionFactorResponse;
 import com.sustainability.emission.entity.ActivityCategory;
 import com.sustainability.emission.entity.EmissionFactor;
 import com.sustainability.emission.repository.EmissionFactorRepository;
 import com.sustainability.exception.UnknownActivityTypeException;
+import org.springframework.cache.annotation.Cacheable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -38,6 +40,14 @@ public class EmissionFactorService {
             : emissionFactorRepository.findByActiveTrueOrderBySortOrderAscDisplayNameAsc();
 
         return factors.stream()
+            .map(this::toResponse)
+            .toList();
+    }
+
+    @Transactional(readOnly = true)
+    @Cacheable(value = AnalyticsCacheEvictionListener.CACHE_PUBLIC_FACTORS, key = "'all'")
+    public List<EmissionFactorResponse> listPublicVerifiedFactors() {
+        return emissionFactorRepository.findByActiveTrueAndVerifiedTrueOrderBySortOrderAscDisplayNameAsc().stream()
             .map(this::toResponse)
             .toList();
     }

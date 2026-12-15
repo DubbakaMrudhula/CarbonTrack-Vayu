@@ -60,6 +60,11 @@ public class Goal {
     @Column(name = "baseline_daily_kg", precision = 12, scale = 4)
     private BigDecimal baselineDailyKg;
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "baseline_source", nullable = false, length = 10)
+    @Builder.Default
+    private BaselineSource baselineSource = BaselineSource.HISTORY;
+
     @Column(name = "target_daily_kg", precision = 12, scale = 4)
     private BigDecimal targetDailyKg;
 

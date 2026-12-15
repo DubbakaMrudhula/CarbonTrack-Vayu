@@ -21,6 +21,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.LocalDate;
 
 @Entity
 @Table(name = "user_preferences")
@@ -69,6 +70,20 @@ public class UserPreference {
 
     @Column(name = "weekly_target_kg", precision = 10, scale = 2)
     private BigDecimal weeklyTargetKg;
+
+    @Column(name = "baseline_prompt_dismissed", nullable = false)
+    @Builder.Default
+    private boolean baselinePromptDismissed = false;
+
+    @Column(name = "email_reports_enabled", nullable = false)
+    @Builder.Default
+    private boolean emailReportsEnabled = true;
+
+    @Column(name = "last_weekly_digest_date")
+    private LocalDate lastWeeklyDigestDate;
+
+    @Column(name = "last_monthly_digest_month", length = 7)
+    private String lastMonthlyDigestMonth;
 
     @CreatedDate
     @Column(name = "created_at", nullable = false, updatable = false)

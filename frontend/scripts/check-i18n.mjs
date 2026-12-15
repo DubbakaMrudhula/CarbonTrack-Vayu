@@ -40,13 +40,27 @@ function flattenKeys(obj, prefix = '') {
   return keys;
 }
 
+function flattenStrings(obj, prefix = '', entries = {}) {
+  for (const [key, value] of Object.entries(obj)) {
+    const fullKey = prefix ? `${prefix}.${key}` : key;
+    if (value && typeof value === 'object' && !Array.isArray(value)) {
+      flattenStrings(value, fullKey, entries);
+    } else {
+      entries[fullKey] = value;
+    }
+  }
+  return entries;
+}
+
 export function validateLocales(dir = localesDir) {
   const errors = [];
-  const files = { en: 'en.json', hi: 'hi.json', te: 'te.json' };
   const parsed = {};
   const keySets = {};
+  const fileNames = fs.readdirSync(dir).filter((file) => file.endsWith('.json')).sort();
+  const files = ['en.json', ...fileNames.filter((file) => file !== 'en.json')];
 
-  for (const [lang, file] of Object.entries(files)) {
+  for (const file of files) {
+    const lang = file.replace(/\.json$/, '');
     const fullPath = path.join(dir, file);
     if (!fs.existsSync(fullPath)) {
       errors.push(`Missing locale file: ${file}`);
@@ -59,7 +73,7 @@ export function validateLocales(dir = localesDir) {
   }
 
   if (keySets.en) {
-    for (const lang of ['hi', 'te']) {
+    for (const lang of Object.keys(keySets).filter((code) => code !== 'en')) {
       if (!keySets[lang]) continue;
       for (const k of keySets.en) {
         if (!keySets[lang].has(k)) {
@@ -69,6 +83,22 @@ export function validateLocales(dir = localesDir) {
       for (const k of keySets[lang]) {
         if (!keySets.en.has(k)) {
           errors.push(`Unused extra key in ${lang}.json: ${k}`);
+        }
+      }
+
+      const sourceEntries = flattenStrings(parsed.en);
+      const translatedEntries = flattenStrings(parsed[lang]);
+      for (const [key, source] of Object.entries(sourceEntries)) {
+        const translated = translatedEntries[key];
+        if (typeof source !== 'string' || typeof translated !== 'string') continue;
+        const sourcePlaceholders = [...source.matchAll(/\{\{([^}]+)\}\}/g)]
+          .map((match) => match[1].trim())
+          .sort();
+        const translatedPlaceholders = [...translated.matchAll(/\{\{([^}]+)\}\}/g)]
+          .map((match) => match[1].trim())
+          .sort();
+        if (JSON.stringify(sourcePlaceholders) !== JSON.stringify(translatedPlaceholders)) {
+          errors.push(`Placeholder mismatch in ${lang}.json: ${key}`);
         }
       }
     }
@@ -84,5 +114,5 @@ if (isMain) {
     console.error('i18n check failed:\n' + errs.join('\n'));
     process.exit(1);
   }
-  console.log('i18n check passed: en.json, hi.json, and te.json are in sync with zero missing, unused, or duplicate keys.');
+  console.log(`i18n check passed: ${fs.readdirSync(localesDir).filter((file) => file.endsWith('.json')).length} locales have matching keys and placeholders.`);
 }

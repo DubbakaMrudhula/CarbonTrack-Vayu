@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useLocation } from 'react-router-dom';
 import PageHeader from '../components/common/PageHeader';
 import ProgressTrack from '../components/common/ProgressTrack';
 import Spinner from '../components/common/Spinner';
@@ -20,7 +20,9 @@ function addDaysISO(isoDateStr, daysToAdd) {
 }
 
 export default function GoalsPage() {
+  const location = useLocation();
   const todayStr = toLocalISODate(new Date());
+  const suggestedPct = location.state?.suggestedPct;
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -31,7 +33,9 @@ export default function GoalsPage() {
   const [history, setHistory] = useState([]);
 
   // Creation form state
-  const [targetPct, setTargetPct] = useState(10);
+  const [targetPct, setTargetPct] = useState(
+    suggestedPct && REDUCTION_OPTIONS.includes(Number(suggestedPct)) ? Number(suggestedPct) : 10
+  );
   const [periodDays, setPeriodDays] = useState(30);
   const [startDate, setStartDate] = useState(todayStr);
   const [customTitle, setCustomTitle] = useState('');
@@ -174,6 +178,11 @@ export default function GoalsPage() {
                     <p className="section-note">
                       Period: {progress.periodDays} days (Day {progress.daysElapsed} of {progress.periodDays}, ends {activeGoal.endDate})
                     </p>
+                    {activeGoal.baselineSource === 'QUIZ' && (
+                      <p className="section-note" style={{ marginTop: '2px' }}>
+                        Based on your quiz estimate
+                      </p>
+                    )}
                   </div>
                 </div>
                 <Button

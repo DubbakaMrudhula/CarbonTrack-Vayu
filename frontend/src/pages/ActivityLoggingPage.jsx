@@ -9,6 +9,8 @@ import FoodForm from '../components/activity/FoodForm';
 import ShoppingForm from '../components/activity/ShoppingForm';
 import EmissionResultCard from '../components/activity/EmissionResultCard';
 import QuickLogBar from '../components/routines/QuickLogBar';
+import VoiceLogButton from '../components/voice/VoiceLogButton';
+import ImageLogScanner from '../components/activity/ImageLogScanner';
 import Alert from '../components/common/Alert';
 import Spinner from '../components/common/Spinner';
 import { CategoryIcon, TargetIcon, ShieldCheckIcon } from '../components/common/VayuIcons';
@@ -35,7 +37,7 @@ export default function ActivityLoggingPage() {
   const auth = useContext(AuthContext);
   const user = auth?.user || null;
   const location = useLocation();
-  const prefill = location.state?.prefill || null;
+  const [prefill, setPrefill] = useState(location.state?.prefill || null);
   const [searchParams] = useSearchParams();
   const initialCategory = prefill?.category || searchParams.get('category');
   const [activeTab, setActiveTab] = useState(
@@ -186,6 +188,10 @@ export default function ActivityLoggingPage() {
     return Object.entries(map);
   }, [asideFactors]);
 
+  const allActiveFactors = useMemo(() => {
+    return Object.values(factorsByCategory).flat();
+  }, [factorsByCategory]);
+
   const activeTabInfo = TABS.find((t) => t.id === activeTab);
 
   const prefillForActiveTab = useMemo(() => {
@@ -193,6 +199,8 @@ export default function ActivityLoggingPage() {
     return {
       activityType: prefill.activityType,
       quantity: prefill.quantity,
+      logDate: prefill.logDate,
+      unit: prefill.unit,
       isPrefill: true
     };
   }, [prefill, activeTab]);
@@ -259,6 +267,30 @@ export default function ActivityLoggingPage() {
 
       <div className="log-studio-grid">
         <div className="log-activity-card">
+          <VoiceLogButton
+            factors={allActiveFactors}
+            onPrefill={(picked) => {
+              setPrefill(picked);
+              if (VALID_TAB_IDS.has(picked.category)) {
+                setActiveTab(picked.category);
+              }
+            }}
+          />
+          <ImageLogScanner
+            onPrefill={(picked) => {
+              setPrefill(picked);
+              if (VALID_TAB_IDS.has(picked.category)) {
+                setActiveTab(picked.category);
+              }
+            }}
+            onLogged={async (scanResult) => {
+              setSuccessMessage(
+                `Logged ${scanResult.displayName}: ${Number(scanResult.estimatedEmissionKgCo2e || 0).toFixed(4)} kg CO2e from uploaded photo.`
+              );
+              window.dispatchEvent(new CustomEvent('vayu:activity-logged'));
+              await loadLiveFeedback();
+            }}
+          />
           <CategoryTabs
             tabs={TABS}
             activeTab={activeTab}

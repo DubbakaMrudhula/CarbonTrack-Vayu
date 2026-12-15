@@ -36,6 +36,16 @@ export const adminCommunityService = {
   async regenerateManagerCode(id) {
     const response = await axiosInstance.post(`/admin/organizations/${id}/regenerate-manager-code`);
     return response.data;
+  },
+
+  async getOrganizationVerificationDocument(id) {
+    const response = await axiosInstance.get(`/admin/organizations/${id}/verification-document`);
+    return response.data;
+  },
+
+  async reviewOrganizationVerification(id, payload) {
+    const response = await axiosInstance.patch(`/admin/organizations/${id}/verification`, payload);
+    return response.data;
   }
 };
 

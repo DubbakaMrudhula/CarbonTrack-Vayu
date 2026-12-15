@@ -46,7 +46,7 @@ function decodeFactorKey(val) {
   return { activityType: val.slice(0, idx), unit: val.slice(idx + 2) };
 }
 
-export default function WhatIfTab() {
+export default function WhatIfTab({ prefill = null }) {
   const { t, i18n } = useTranslation();
   const [category, setCategory] = useState('TRANSPORTATION');
   const [allFactors, setAllFactors] = useState([]);
@@ -64,6 +64,18 @@ export default function WhatIfTab() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
+
+  useEffect(() => {
+    if (prefill && prefill.quantity !== undefined && prefill.quantity !== null) {
+      setCategory(prefill.category || 'TRANSPORTATION');
+      if (prefill.activityType) {
+        setFromKey(`${prefill.activityType}||${prefill.unit || 'km'}`);
+      }
+      setQuantity(String(prefill.quantity));
+      setResult(null);
+      setError('');
+    }
+  }, [prefill]);
 
   useEffect(() => {
     let active = true;

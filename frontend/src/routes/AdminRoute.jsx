@@ -4,7 +4,7 @@ import useAuth from '../hooks/useAuth';
 import Spinner from '../components/common/Spinner';
 
 export default function AdminRoute() {
-  const { isAuthenticated, isAdmin, loading } = useAuth();
+  const { isAuthenticated, isAdmin, isOrganization, loading } = useAuth();
   const location = useLocation();
 
   if (loading) {
@@ -20,9 +20,8 @@ export default function AdminRoute() {
   }
 
   if (!isAdmin) {
-    return <Navigate to="/dashboard" replace />;
+    return <Navigate to={isOrganization ? '/org' : '/dashboard'} replace />;
   }
 
   return <Outlet />;
 }
-

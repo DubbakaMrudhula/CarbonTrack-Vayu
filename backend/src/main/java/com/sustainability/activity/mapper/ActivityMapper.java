@@ -45,6 +45,7 @@ public class ActivityMapper {
             .sourceYear(sourceYear)
             .emissionKgCo2e(log.getEmissionKgCo2e())
             .logDate(log.getLogDate())
+            .timeOfDay(log.getTimeOfDay())
             .notes(log.getNotes())
             .source(log.getSource())
             .routineId(log.getRoutineId())

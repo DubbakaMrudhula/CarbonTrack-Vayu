@@ -21,7 +21,7 @@ function isCurrencyUnit(u) {
   return lower === 'inr' || lower === 'usd';
 }
 
-export default function CompareModesTab() {
+export default function CompareModesTab({ prefill = null }) {
   const { t, i18n } = useTranslation();
   const [category, setCategory] = useState('TRANSPORTATION');
   const [allFactors, setAllFactors] = useState([]);
@@ -30,6 +30,16 @@ export default function CompareModesTab() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [result, setResult] = useState(null);
+
+  useEffect(() => {
+    if (prefill && prefill.quantity !== undefined && prefill.quantity !== null) {
+      setCategory(prefill.category || 'TRANSPORTATION');
+      setUnit(prefill.unit || 'km');
+      setQuantity(String(prefill.quantity));
+      setResult(null);
+      setError('');
+    }
+  }, [prefill]);
 
   useEffect(() => {
     let active = true;

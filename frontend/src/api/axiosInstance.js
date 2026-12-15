@@ -31,6 +31,14 @@ const axiosInstance = axios.create({
 // Request interceptor: Attach JWT Bearer token from localStorage
 axiosInstance.interceptors.request.use(
   (config) => {
+    if (typeof FormData !== 'undefined' && config.data instanceof FormData && config.headers) {
+      if (typeof config.headers.delete === 'function') {
+        config.headers.delete('Content-Type');
+      } else {
+        delete config.headers['Content-Type'];
+        delete config.headers['content-type'];
+      }
+    }
     const token = localStorage.getItem('vayu_token');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
@@ -61,6 +69,7 @@ axiosInstance.interceptors.response.use(
 
       normalizedError = {
         status,
+        code: data?.code || null,
         message,
         fieldErrors: Array.isArray(data?.fieldErrors) ? data.fieldErrors : []
       };

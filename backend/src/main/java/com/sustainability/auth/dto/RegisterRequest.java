@@ -35,5 +35,15 @@ public class RegisterRequest {
     @NotNull(message = "Terms and conditions must be accepted")
     @AssertTrue(message = "Terms and conditions must be accepted")
     private Boolean acceptedTerms;
-}
 
+    private String accountType;
+
+    private String organizationName;
+
+    public RegisterRequest(String name, String email, String password, Boolean acceptedTerms) {
+        this.name = name;
+        this.email = email;
+        this.password = password;
+        this.acceptedTerms = acceptedTerms;
+    }
+}

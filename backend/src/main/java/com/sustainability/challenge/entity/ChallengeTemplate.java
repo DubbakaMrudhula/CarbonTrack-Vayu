@@ -14,8 +14,11 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
+import java.util.Map;
 
 @Entity
 @Table(name = "challenge_templates")
@@ -46,6 +49,23 @@ public class ChallengeTemplate {
     @Column(name = "target_days", nullable = false)
     @Builder.Default
     private Integer targetDays = 5;
+
+    @Column(name = "rule_type", nullable = false, length = 40)
+    @Builder.Default
+    private String ruleType = "LOG_DAYS";
+
+    @Column(nullable = false)
+    @Builder.Default
+    private Integer target = 5;
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "rule_params", nullable = false, columnDefinition = "jsonb")
+    @Builder.Default
+    private Map<String, Object> ruleParams = Map.of();
+
+    public int effectiveTarget() {
+        return target != null ? target : (targetDays != null ? targetDays : 5);
+    }
 
     @Column(name = "sort_order", nullable = false)
     @Builder.Default

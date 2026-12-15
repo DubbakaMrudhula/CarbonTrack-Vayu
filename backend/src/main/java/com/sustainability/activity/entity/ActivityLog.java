@@ -28,6 +28,7 @@ import org.springframework.data.jpa.domain.support.AuditingEntityListener;
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.UUID;
 
 @Entity
@@ -79,6 +80,9 @@ public class ActivityLog {
 
     @Column(name = "log_date", nullable = false)
     private LocalDate logDate;
+
+    @Column(name = "time_of_day")
+    private LocalTime timeOfDay;
 
     @Column(columnDefinition = "TEXT")
     private String notes;

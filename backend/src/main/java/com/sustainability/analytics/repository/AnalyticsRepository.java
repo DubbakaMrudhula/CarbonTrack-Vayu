@@ -172,5 +172,15 @@ public interface AnalyticsRepository extends JpaRepository<ActivityLog, Long> {
         @Param("from") LocalDate from,
         @Param("to") LocalDate to
     );
+
+    @Query("SELECT a.category, COALESCE(ef.modeGroup, 'General'), a.activityType, COALESCE(ef.displayName, a.activityType), ef.displayNameHi, ef.displayNameTe, COALESCE(SUM(a.emissionKgCo2e), 0) " +
+           "FROM ActivityLog a LEFT JOIN a.emissionFactor ef " +
+           "WHERE a.user.id = :userId AND a.logDate >= :from AND a.logDate <= :to " +
+           "GROUP BY a.category, COALESCE(ef.modeGroup, 'General'), a.activityType, COALESCE(ef.displayName, a.activityType), ef.displayNameHi, ef.displayNameTe")
+    List<Object[]> findFlowAggregates(
+        @Param("userId") Long userId,
+        @Param("from") LocalDate from,
+        @Param("to") LocalDate to
+    );
 }
 

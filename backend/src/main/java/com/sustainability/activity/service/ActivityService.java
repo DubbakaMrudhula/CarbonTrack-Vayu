@@ -120,6 +120,7 @@ public class ActivityService {
             .factorUsed(factor.getFactorKgCo2e())
             .emissionKgCo2e(emission)
             .logDate(request.getLogDate())
+            .timeOfDay(request.getTimeOfDay())
             .notes(request.getNotes())
             .source(source != null ? source : ActivitySource.MANUAL)
             .routineId(routineId)
@@ -184,6 +185,7 @@ public class ActivityService {
         log.setFactorUsed(factor.getFactorKgCo2e());
         log.setEmissionKgCo2e(emission);
         log.setLogDate(request.getLogDate());
+        log.setTimeOfDay(request.getTimeOfDay());
         log.setNotes(request.getNotes());
 
         ActivityLog saved = activityLogRepository.save(log);
@@ -206,6 +208,12 @@ public class ActivityService {
 
         if (request.getNotes() != null) {
             log.setNotes(request.getNotes());
+        }
+
+        if (Boolean.TRUE.equals(request.getClearTimeOfDay())) {
+            log.setTimeOfDay(null);
+        } else if (request.getTimeOfDay() != null) {
+            log.setTimeOfDay(request.getTimeOfDay());
         }
 
         boolean calculationInputsChanged = (request.getQuantity() != null)

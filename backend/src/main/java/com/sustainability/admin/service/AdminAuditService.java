@@ -25,6 +25,7 @@ public class AdminAuditService {
     public static final String ACTION_ORG_CREATED = "ORG_CREATED";
     public static final String ACTION_ORG_DELETED = "ORG_DELETED";
     public static final String ACTION_ORG_CODE_REGENERATED = "ORG_CODE_REGENERATED";
+    public static final String ACTION_SUPPORT_UPDATED = "SUPPORT_UPDATED";
 
     private static final Set<String> VALID_ACTIONS = Set.of(
         ACTION_USER_ENABLED,
@@ -36,7 +37,8 @@ public class AdminAuditService {
         ACTION_USERNAME_RESET,
         ACTION_ORG_CREATED,
         ACTION_ORG_DELETED,
-        ACTION_ORG_CODE_REGENERATED
+        ACTION_ORG_CODE_REGENERATED,
+        ACTION_SUPPORT_UPDATED
     );
 
     private final AdminAuditLogRepository adminAuditLogRepository;

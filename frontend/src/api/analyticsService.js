@@ -60,6 +60,15 @@ export const analyticsService = {
     const targetDate = date || toLocalISODate(new Date());
     const response = await axiosInstance.get(`/analytics/streak?date=${targetDate}`);
     return response.data;
+  },
+
+  async getFlow(from = null, to = null) {
+    const params = new URLSearchParams();
+    if (from) params.set('from', from);
+    if (to) params.set('to', to);
+    const qs = params.toString();
+    const response = await axiosInstance.get(`/analytics/flow${qs ? `?${qs}` : ''}`);
+    return response.data;
   }
 };
 

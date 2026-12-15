@@ -53,9 +53,17 @@ public class UserChallenge {
     @Builder.Default
     private String status = "ACTIVE";
 
+    @Column(nullable = false)
+    @Builder.Default
+    private Integer progress = 0;
+
     @Column(name = "joined_at", nullable = false)
     @Builder.Default
     private Instant joinedAt = Instant.now();
+
+    @Column(name = "created_at", nullable = false, updatable = false)
+    @Builder.Default
+    private Instant createdAt = Instant.now();
 
     @Column(name = "completed_at")
     private Instant completedAt;

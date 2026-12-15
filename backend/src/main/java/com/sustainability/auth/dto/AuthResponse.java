@@ -18,5 +18,7 @@ public class AuthResponse {
     private String token;
     private Instant expiresAt;
     private UserSummaryDto user;
+    @Builder.Default
+    private boolean newUser = false;
 }
 

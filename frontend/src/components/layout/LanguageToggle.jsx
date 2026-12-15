@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect, useMemo } from 'react';
-import { INDIAN_LANGUAGES, useLanguage } from '../../context/LanguageContext';
+import { AVAILABLE_LANGUAGES, useLanguage } from '../../context/LanguageContext';
 import { GlobeIcon, CheckCircleIcon } from '../common/VayuIcons';
 
 export default function LanguageToggle() {
@@ -14,6 +14,7 @@ export default function LanguageToggle() {
 
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState('');
+  const [regionFilter, setRegionFilter] = useState('all');
   const wrapperRef = useRef(null);
   const searchRef = useRef(null);
 
@@ -43,14 +44,25 @@ export default function LanguageToggle() {
 
   const filteredLanguages = useMemo(() => {
     const q = query.trim().toLowerCase();
-    if (!q) return INDIAN_LANGUAGES;
-    return INDIAN_LANGUAGES.filter(
-      (lang) =>
+    return AVAILABLE_LANGUAGES.filter((lang) => {
+      if (regionFilter !== 'all' && lang.region !== regionFilter) {
+        return false;
+      }
+      if (!q) return true;
+      return (
         lang.name.toLowerCase().includes(q) ||
         lang.nativeName.toLowerCase().includes(q) ||
-        lang.short.toLowerCase().includes(q)
-    );
-  }, [query]);
+        lang.short.toLowerCase().includes(q) ||
+        lang.code.toLowerCase().includes(q)
+      );
+    });
+  }, [query, regionFilter]);
+
+  const indianCount = useMemo(
+    () => AVAILABLE_LANGUAGES.filter((lang) => lang.region === 'indian').length,
+    []
+  );
+  const globalCount = AVAILABLE_LANGUAGES.length - indianCount;
 
   function handleSelect(code) {
     setOpen(false);
@@ -68,7 +80,7 @@ export default function LanguageToggle() {
         aria-label={`Translate page language, current: ${activeLanguageObj.name}`}
         aria-expanded={open}
         aria-haspopup="dialog"
-        title="Translate to Indian languages"
+        title="Choose app language"
         onClick={() => setOpen((prev) => !prev)}
       >
         <GlobeIcon size={15} />
@@ -81,12 +93,12 @@ export default function LanguageToggle() {
         <div
           className="language-dropdown-panel"
           role="dialog"
-          aria-label="Select Indian language for translation"
+          aria-label="Choose app language"
         >
           <div className="language-panel-header">
             <div>
-              <div className="language-panel-title">Indian Languages</div>
-              <div className="language-panel-sub">Translate all page text</div>
+              <div className="language-panel-title">Languages ({AVAILABLE_LANGUAGES.length})</div>
+              <div className="language-panel-sub">Indian and global translations</div>
             </div>
             {isTranslated && (
               <button
@@ -108,11 +120,34 @@ export default function LanguageToggle() {
               ref={searchRef}
               type="text"
               className="form-input language-search-input"
-              placeholder="Search Hindi, Tamil, Telugu, Bengali..."
+              placeholder="Search 100 languages..."
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               aria-label="Search languages"
             />
+            <div className="language-filter-tabs" role="group" aria-label="Filter languages by region">
+              <button
+                type="button"
+                className={`language-filter-tab ${regionFilter === 'all' ? 'active' : ''}`}
+                onClick={() => setRegionFilter('all')}
+              >
+                All ({AVAILABLE_LANGUAGES.length})
+              </button>
+              <button
+                type="button"
+                className={`language-filter-tab ${regionFilter === 'indian' ? 'active' : ''}`}
+                onClick={() => setRegionFilter('indian')}
+              >
+                Indian ({indianCount})
+              </button>
+              <button
+                type="button"
+                className={`language-filter-tab ${regionFilter === 'global' ? 'active' : ''}`}
+                onClick={() => setRegionFilter('global')}
+              >
+                Global ({globalCount})
+              </button>
+            </div>
           </div>
 
           <div className="language-grid" role="listbox" aria-label="Available languages">

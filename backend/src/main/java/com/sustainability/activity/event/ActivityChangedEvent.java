@@ -7,4 +7,3 @@ public record ActivityChangedEvent(
     LocalDate logDate,
     ActivityChangeType type
 ) {}
-

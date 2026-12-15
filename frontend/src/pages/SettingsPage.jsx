@@ -9,8 +9,11 @@ import Alert from '../components/common/Alert';
 import Modal from '../components/common/Modal';
 import InstallPrompt from '../components/common/InstallPrompt';
 import CommunitySettingsCard from '../components/community/CommunitySettingsCard';
+import baselineService from '../api/baselineService';
+import reportService from '../api/reportService';
 import { LockIcon, FileTextIcon, AlertTriangleIcon } from '../components/common/VayuIcons';
 import { validatePassword } from '../utils/validators';
+import { formatDate } from '../utils/formatters';
 import { clearPendingActivitiesForUser } from '../offline/queue';
 
 export default function SettingsPage() {
@@ -28,10 +31,91 @@ export default function SettingsPage() {
   const [deleteError, setDeleteError] = useState('');
   const [deleteLoading, setDeleteLoading] = useState(false);
   const [showDeleteModal, setShowDeleteModal] = useState(false);
+  const [baseline, setBaseline] = useState(null);
+  const [baselineMsg, setBaselineMsg] = useState('');
+
+  const [digestPrefs, setDigestPrefs] = useState({ emailReportsEnabled: true, lastWeeklyDigestDate: null, lastMonthlyDigestMonth: null });
+  const [digestSaving, setDigestSaving] = useState(false);
+  const [digestSending, setDigestSending] = useState('');
+  const [digestFeedback, setDigestFeedback] = useState(null);
 
   useEffect(() => {
     document.title = 'Settings | Vayu';
+    baselineService.getBaseline().then(setBaseline).catch(() => setBaseline(null));
+    reportService.getEmailDigestPreferences().then(setDigestPrefs).catch(() => {});
   }, []);
+
+  async function handleToggleDigestEmails(nextVal) {
+    setDigestSaving(true);
+    setDigestFeedback(null);
+    try {
+      const updated = await reportService.updateEmailDigestPreferences(nextVal);
+      setDigestPrefs(updated);
+      setDigestFeedback({
+        variant: 'success',
+        text: nextVal
+          ? 'Automatic 7-day summary and monthly CSV email reports enabled.'
+          : 'Automatic scheduled email reports paused.'
+      });
+    } catch (err) {
+      setDigestFeedback({ variant: 'danger', text: err?.message || 'Failed to update email report settings.' });
+    } finally {
+      setDigestSaving(false);
+    }
+  }
+
+  async function handleSendDigestNow(period) {
+    setDigestSending(period);
+    setDigestFeedback(null);
+    try {
+      const now = new Date();
+      const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const res = await reportService.sendEmailDigestNow(period, period === 'MONTHLY' ? ym : null);
+      setDigestFeedback({
+        variant: res.sent ? 'success' : 'warning',
+        text: res.detailMessage
+      });
+      const latest = await reportService.getEmailDigestPreferences().catch(() => null);
+      if (latest) setDigestPrefs(latest);
+    } catch (err) {
+      setDigestFeedback({ variant: 'danger', text: err?.message || 'Unable to send email digest right now.' });
+    } finally {
+      setDigestSending('');
+    }
+  }
+
+  async function handleDownloadCurrentMonthCsv() {
+    setDigestSending('CSV');
+    setDigestFeedback(null);
+    try {
+      const now = new Date();
+      const ym = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}`;
+      const { blob, filename } = await reportService.downloadMonthlyCsv(ym);
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setDigestFeedback({ variant: 'danger', text: err?.message || 'Unable to download monthly CSV sheet.' });
+    } finally {
+      setDigestSending('');
+    }
+  }
+
+  async function handleDeleteBaseline() {
+    setBaselineMsg('');
+    try {
+      await baselineService.deleteBaseline();
+      setBaseline(null);
+      setBaselineMsg('Baseline estimate removed.');
+    } catch {
+      setBaselineMsg('Unable to remove baseline estimate right now.');
+    }
+  }
 
   function setPw(field) {
     return (e) => setPwForm((prev) => ({ ...prev, [field]: e.target.value }));
@@ -207,6 +291,90 @@ export default function SettingsPage() {
       <div style={{ marginTop: '24px' }}>
         <CommunitySettingsCard />
       </div>
+
+      <section className="studio-panel" style={{ marginTop: '24px', padding: '18px 20px' }} aria-labelledby="baseline-settings-heading">
+        <h2 id="baseline-settings-heading" className="section-title" style={{ marginBottom: '6px' }}>
+          Starting baseline estimate
+        </h2>
+        <p className="section-note" style={{ marginBottom: '12px' }}>
+          {baseline
+            ? `Current quiz estimate: ${Number(baseline.dailyKgEstimate).toFixed(2)} kg CO2e per day.`
+            : 'No baseline quiz estimate saved yet.'}
+        </p>
+        {baselineMsg && <Alert variant="success">{baselineMsg}</Alert>}
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <Link to="/baseline" className="btn btn-secondary">
+            Redo or remove my estimate
+          </Link>
+          {baseline && (
+            <Button type="button" variant="danger" onClick={handleDeleteBaseline}>
+              Remove my estimate
+            </Button>
+          )}
+        </div>
+      </section>
+
+      <section className="studio-panel" style={{ marginTop: '24px', padding: '18px 20px' }} aria-labelledby="email-digest-settings-heading">
+        <h2 id="email-digest-settings-heading" className="section-title" style={{ marginBottom: '6px' }}>
+          Email reports & monthly CSV data sheet
+        </h2>
+        <p className="section-note" style={{ marginBottom: '12px' }}>
+          Receive a 7-day carbon digest email every 7 days and a full 1-month CSV data sheet at the start of each month.
+        </p>
+
+        {digestFeedback && <Alert variant={digestFeedback.variant}>{digestFeedback.text}</Alert>}
+
+        <label className="form-checkbox-label" htmlFor="digest-emails-toggle" style={{ marginBottom: '12px' }}>
+          <input
+            id="digest-emails-toggle"
+            type="checkbox"
+            className="form-checkbox"
+            checked={Boolean(digestPrefs.emailReportsEnabled)}
+            disabled={digestSaving}
+            onChange={(e) => handleToggleDigestEmails(e.target.checked)}
+          />
+          <span>Enable automatic 7-day email digest and monthly CSV report</span>
+        </label>
+
+        <div style={{ fontSize: '12.5px', color: 'var(--color-text-muted)', marginBottom: '14px', display: 'flex', gap: '18px', flexWrap: 'wrap' }}>
+          <span>
+            Last 7-day digest: <strong>{digestPrefs.lastWeeklyDigestDate ? formatDate(digestPrefs.lastWeeklyDigestDate) : 'Not sent yet'}</strong>
+          </span>
+          <span>
+            Last monthly sheet: <strong>{digestPrefs.lastMonthlyDigestMonth || 'Not sent yet'}</strong>
+          </span>
+        </div>
+
+        <div style={{ display: 'flex', gap: '10px', flexWrap: 'wrap' }}>
+          <Button
+            type="button"
+            variant="secondary"
+            loading={digestSending === 'WEEKLY'}
+            disabled={Boolean(digestSending)}
+            onClick={() => handleSendDigestNow('WEEKLY')}
+          >
+            Email 7-day digest now
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            loading={digestSending === 'MONTHLY'}
+            disabled={Boolean(digestSending)}
+            onClick={() => handleSendDigestNow('MONTHLY')}
+          >
+            Email monthly CSV sheet
+          </Button>
+          <Button
+            type="button"
+            variant="secondary"
+            loading={digestSending === 'CSV'}
+            disabled={Boolean(digestSending)}
+            onClick={handleDownloadCurrentMonthCsv}
+          >
+            Download current month CSV
+          </Button>
+        </div>
+      </section>
 
       <Modal
         isOpen={showDeleteModal}

@@ -1,6 +1,6 @@
 import React from 'react';
 import { describe, it, expect, beforeEach } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import AdminAnalyticsPage from '../pages/admin/AdminAnalyticsPage';
@@ -80,9 +80,11 @@ describe('AdminAnalyticsPage (Combined Dashboard UI) & Language Sync', () => {
     expect(localStorage.getItem('vayu.lang')).toBe('te');
 
     await user.click(screen.getByRole('button', { name: /translate page language/i }));
-    await user.click(screen.getByRole('option', { name: /tamil/i }));
-    expect(screen.getByTestId('ctx-lang')).toHaveTextContent('ta');
-    expect(i18n.language).toBe('en');
-    expect(localStorage.getItem('vayu_language')).toBe('ta');
+    await user.click(screen.getByRole('option', { name: /spanish/i }));
+    expect(await screen.findByTestId('ctx-lang')).toHaveTextContent('es');
+    await waitFor(() => {
+      expect(i18n.language).toBe('es');
+      expect(localStorage.getItem('vayu_language')).toBe('es');
+    });
   });
 });

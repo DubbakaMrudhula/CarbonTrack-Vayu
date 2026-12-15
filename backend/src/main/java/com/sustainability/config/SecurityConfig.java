@@ -63,7 +63,7 @@ public class SecurityConfig {
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS)
             )
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/api/auth/**", "/actuator/health", "/actuator/info").permitAll()
+                .requestMatchers("/api/auth/**", "/api/public/**", "/actuator/health", "/actuator/info").permitAll()
                 .requestMatchers("/api/admin/**").hasRole("ADMIN")
                 .requestMatchers(
                     "/api/activities/**",
@@ -79,12 +79,20 @@ public class SecurityConfig {
                     "/api/community/**",
                     "/api/leaderboard/**",
                     "/api/challenges/**",
-                    "/api/organizations/**"
+                    "/api/organizations/**",
+                    "/api/wrapped/**",
+                    "/api/garden/**",
+                    "/api/budget/**",
+                    "/api/baseline/**",
+                    "/api/crews/**",
+                    "/api/geo/**"
                 ).hasRole("USER")
-                .requestMatchers(HttpMethod.DELETE, "/api/users/me").hasRole("USER")
-                .requestMatchers(HttpMethod.GET, "/api/users/me").hasAnyRole("USER", "ADMIN")
-                .requestMatchers(HttpMethod.PUT, "/api/users/me").hasAnyRole("USER", "ADMIN")
-                .requestMatchers(HttpMethod.PATCH, "/api/users/me/password").hasAnyRole("USER", "ADMIN")
+                .requestMatchers("/api/org-portal/**").hasRole("ORGANIZATION")
+                .requestMatchers("/api/support/**").hasAnyRole("USER", "ORGANIZATION")
+                .requestMatchers(HttpMethod.DELETE, "/api/users/me").hasAnyRole("USER", "ORGANIZATION")
+                .requestMatchers(HttpMethod.GET, "/api/users/me").hasAnyRole("USER", "ADMIN", "ORGANIZATION")
+                .requestMatchers(HttpMethod.PUT, "/api/users/me").hasAnyRole("USER", "ADMIN", "ORGANIZATION")
+                .requestMatchers(HttpMethod.PATCH, "/api/users/me/password").hasAnyRole("USER", "ADMIN", "ORGANIZATION")
                 .anyRequest().authenticated()
             )
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);

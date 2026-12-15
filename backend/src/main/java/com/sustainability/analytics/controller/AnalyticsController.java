@@ -2,9 +2,11 @@ package com.sustainability.analytics.controller;
 
 import com.sustainability.analytics.dto.AnalyticsTotalsResponse;
 import com.sustainability.analytics.dto.AnalyticsTrendResponse;
+import com.sustainability.analytics.dto.FlowDtos.FlowResponse;
 import com.sustainability.analytics.dto.PeriodCompareResponse;
 import com.sustainability.analytics.dto.StreakResponse;
 import com.sustainability.analytics.service.AnalyticsService;
+import com.sustainability.analytics.service.FlowService;
 import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -21,9 +23,11 @@ import java.time.LocalDate;
 public class AnalyticsController {
 
     private final AnalyticsService analyticsService;
+    private final FlowService flowService;
 
-    public AnalyticsController(AnalyticsService analyticsService) {
+    public AnalyticsController(AnalyticsService analyticsService, FlowService flowService) {
         this.analyticsService = analyticsService;
+        this.flowService = flowService;
     }
 
     @GetMapping("/totals")
@@ -64,6 +68,14 @@ public class AnalyticsController {
         @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate date
     ) {
         return ResponseEntity.ok(analyticsService.getStreak(date));
+    }
+
+    @GetMapping("/flow")
+    public ResponseEntity<FlowResponse> getFlow(
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate from,
+        @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate to
+    ) {
+        return ResponseEntity.ok(flowService.getFlow(from, to));
     }
 }
 

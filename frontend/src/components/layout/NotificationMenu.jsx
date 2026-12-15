@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { BellIcon, CheckCircleIcon } from '../common/VayuIcons';
 import notificationService from '../../api/notificationService';
 
@@ -199,6 +200,20 @@ export default function NotificationMenu({ className = '' }) {
                           </span>
                         </div>
                         <p className="notification-item-message">{item.body || item.message}</p>
+                        {item.type === 'BADGE_EARNED' && (
+                          <div style={{ marginTop: '6px' }}>
+                            <Link
+                              to="/trophies"
+                              onClick={() => {
+                                handleMarkAsRead(item.id, isRead);
+                                setIsOpen(false);
+                              }}
+                              style={{ fontSize: '12px', fontWeight: 600, color: 'var(--color-accent)' }}
+                            >
+                              Open Trophy Room
+                            </Link>
+                          </div>
+                        )}
                       </div>
                       {!isRead && <span className="notification-unread-dot" title="Unread" />}
                     </li>

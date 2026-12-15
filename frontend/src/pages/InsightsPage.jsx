@@ -86,6 +86,7 @@ export default function InsightsPage() {
 
   const [selectedMonth, setSelectedMonth] = useState(() => allowedMonths[0]?.value || '');
   const [reportLoading, setReportLoading] = useState(false);
+  const [csvLoading, setCsvLoading] = useState(false);
   const [reportError, setReportError] = useState('');
 
   useEffect(() => {
@@ -303,6 +304,27 @@ export default function InsightsPage() {
     }
   }
 
+  async function handleDownloadCsv() {
+    if (!selectedMonth) return;
+    setCsvLoading(true);
+    setReportError('');
+    try {
+      const { blob, filename } = await reportService.downloadMonthlyCsv(selectedMonth);
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+    } catch (err) {
+      setReportError(err?.message || 'Failed to generate monthly CSV sheet.');
+    } finally {
+      setCsvLoading(false);
+    }
+  }
+
   return (
     <div className="page-container">
       <PageHeader
@@ -333,6 +355,14 @@ export default function InsightsPage() {
               onClick={handleDownloadReport}
             >
               {reportLoading ? t('insights.downloading') : t('insights.downloadReportTitle')}
+            </Button>
+            <Button
+              type="button"
+              variant="secondary"
+              loading={csvLoading}
+              onClick={handleDownloadCsv}
+            >
+              {csvLoading ? t('insights.downloadingCsv') : t('insights.downloadCsvButton')}
             </Button>
             <span style={{ fontSize: '11.5px', color: 'var(--color-text-muted)' }}>
               {t('insights.reportEnglishNote')}

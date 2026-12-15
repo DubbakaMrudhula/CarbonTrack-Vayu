@@ -60,6 +60,7 @@ function buildInitialState(initialValues, activeFactors) {
       activityType: '',
       quantity: '',
       logDate: todayISO(),
+      timeOfDay: '',
       notes: ''
     };
   }
@@ -71,6 +72,7 @@ function buildInitialState(initialValues, activeFactors) {
       ? String(initialValues.quantity)
       : '',
     logDate: initialValues.logDate || todayISO(),
+    timeOfDay: initialValues.timeOfDay || '',
     notes: initialValues.notes || ''
   };
 }
@@ -310,6 +312,7 @@ export default function ModeSelectorForm({
       quantity: parseFloat(form.quantity),
       unit: selectedFactor.unit,
       logDate: form.logDate,
+      timeOfDay: form.timeOfDay ? form.timeOfDay : null,
       notes: form.notes ? form.notes : null
     };
     const ok = await onSubmit(payload);
@@ -319,6 +322,7 @@ export default function ModeSelectorForm({
         activityType: '',
         quantity: '',
         logDate: todayISO(),
+        timeOfDay: '',
         notes: ''
       });
       setSearchTerm('');
@@ -452,6 +456,31 @@ export default function ModeSelectorForm({
           error={errors.logDate || serverErrors.logDate}
           required
         />
+
+        <div className="form-group">
+          <label htmlFor={`${prefix}-time`} className="form-label">
+            Time (optional)
+          </label>
+          <div style={{ display: 'flex', gap: '8px', alignItems: 'center' }}>
+            <input
+              id={`${prefix}-time`}
+              type="time"
+              className="form-input"
+              value={form.timeOfDay || ''}
+              onChange={setField('timeOfDay')}
+            />
+            {form.timeOfDay && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                onClick={() => setForm((prev) => ({ ...prev, timeOfDay: '' }))}
+              >
+                Clear
+              </Button>
+            )}
+          </div>
+        </div>
 
         <InputField
           id={`${prefix}-notes`}

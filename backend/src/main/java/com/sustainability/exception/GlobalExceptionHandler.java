@@ -1,5 +1,6 @@
 package com.sustainability.exception;
 
+import com.sustainability.geo.exception.GeoServiceException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.ConstraintViolationException;
 import org.slf4j.Logger;
@@ -274,6 +275,23 @@ public class GlobalExceptionHandler {
             .build();
 
         return ResponseEntity.status(HttpStatus.SERVICE_UNAVAILABLE).body(apiError);
+    }
+
+    @ExceptionHandler(GeoServiceException.class)
+    public ResponseEntity<ApiError> handleGeoServiceException(
+        GeoServiceException ex,
+        HttpServletRequest request
+    ) {
+        ApiError apiError = ApiError.builder()
+            .timestamp(Instant.now())
+            .status(ex.getStatus().value())
+            .error(ex.getStatus().getReasonPhrase())
+            .code(ex.getCode())
+            .message(ex.getMessage())
+            .path(request.getRequestURI())
+            .build();
+
+        return ResponseEntity.status(ex.getStatus()).body(apiError);
     }
 
     @ExceptionHandler(TooManyRequestsException.class)

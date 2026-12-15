@@ -72,7 +72,9 @@ export default function GoogleContinueButton({
   onSuccess,
   onError,
   disabled = false,
-  label = 'Continue with Google'
+  label = 'Continue with Google',
+  accountType = null,
+  organizationName = ''
 }) {
   const { loginWithGoogle } = useAuth();
   const envClientId = (import.meta.env.VITE_GOOGLE_CLIENT_ID || '').trim();
@@ -189,10 +191,13 @@ export default function GoogleContinueButton({
             return;
           }
           try {
-            const data = await loginWithGoogle({
+            const payload = {
               accessToken: tokenResponse.access_token,
               acceptedTerms: true
-            });
+            };
+            if (accountType) payload.accountType = accountType;
+            if (organizationName) payload.organizationName = organizationName;
+            const data = await loginWithGoogle(payload);
             onSuccess?.(data);
           } catch (err) {
             onError?.(err?.message || 'Google Sign-In failed. Please try again.');

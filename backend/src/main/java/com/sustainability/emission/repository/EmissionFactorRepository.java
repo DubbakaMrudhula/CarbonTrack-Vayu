@@ -21,6 +21,8 @@ public interface EmissionFactorRepository extends JpaRepository<EmissionFactor, 
 
     List<EmissionFactor> findByActiveTrueOrderBySortOrderAscDisplayNameAsc();
 
+    List<EmissionFactor> findByActiveTrueAndVerifiedTrueOrderBySortOrderAscDisplayNameAsc();
+
     List<EmissionFactor> findByModeGroupAndActiveTrueAndVerifiedTrue(String modeGroup);
 
     Optional<EmissionFactor> findFirstByActivityTypeAndActiveTrueAndVerifiedTrue(String activityType);

@@ -12,6 +12,8 @@ import com.sustainability.goal.repository.GoalRepository;
 import com.sustainability.report.dto.MonthlyReportData;
 import com.sustainability.user.entity.User;
 import com.sustainability.user.repository.UserRepository;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -41,6 +43,7 @@ public class MonthlyReportService {
     private final GoalRepository goalRepository;
     private final AppProperties appProperties;
     private final PdfReportRenderer pdfReportRenderer;
+    private final UserCsvReportExporter csvReportExporter;
 
     public MonthlyReportService(
         UserRepository userRepository,
@@ -50,12 +53,35 @@ public class MonthlyReportService {
         AppProperties appProperties,
         PdfReportRenderer pdfReportRenderer
     ) {
+        this(
+            userRepository,
+            activityLogRepository,
+            analyticsRepository,
+            goalRepository,
+            appProperties,
+            pdfReportRenderer,
+            null
+        );
+    }
+
+    @Autowired
+    public MonthlyReportService(
+        UserRepository userRepository,
+        ActivityLogRepository activityLogRepository,
+        AnalyticsRepository analyticsRepository,
+        GoalRepository goalRepository,
+        AppProperties appProperties,
+        PdfReportRenderer pdfReportRenderer,
+        ObjectProvider<UserCsvReportExporter> csvExporterProvider
+    ) {
         this.userRepository = userRepository;
         this.activityLogRepository = activityLogRepository;
         this.analyticsRepository = analyticsRepository;
         this.goalRepository = goalRepository;
         this.appProperties = appProperties;
         this.pdfReportRenderer = pdfReportRenderer;
+        UserCsvReportExporter resolved = csvExporterProvider != null ? csvExporterProvider.getIfAvailable() : null;
+        this.csvReportExporter = resolved != null ? resolved : new UserCsvReportExporter();
     }
 
     private User getAuthenticatedUser() {
@@ -75,6 +101,18 @@ public class MonthlyReportService {
 
         MonthlyReportData data = buildReportData(user, month, LocalDate.now(zone));
         return pdfReportRenderer.render(data);
+    }
+
+    public byte[] generateMonthlyCsv(String monthParam) {
+        User user = getAuthenticatedUser();
+        ZoneId zone = ZoneId.of(appProperties.getTimezone() != null ? appProperties.getTimezone() : "Asia/Kolkata");
+        YearMonth month = parseAndValidateMonth(monthParam, user, zone);
+        LocalDate from = month.atDay(1);
+        LocalDate to = month.atEndOfMonth();
+        List<ActivityLog> logs = activityLogRepository.findByUserIdAndLogDateBetweenOrderByLogDateAscIdAsc(
+            user.getId(), from, to
+        );
+        return csvReportExporter.exportRangeCsv(user, from, to, logs);
     }
 
     public YearMonth parseAndValidateMonth(String monthParam, User user, ZoneId zone) {

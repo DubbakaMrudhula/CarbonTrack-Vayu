@@ -1,11 +1,15 @@
 package com.sustainability.goal.service;
 
 import com.sustainability.analytics.repository.AnalyticsRepository;
+import com.sustainability.baseline.entity.UserBaseline;
+import com.sustainability.baseline.repository.UserBaselineRepository;
+import com.sustainability.common.AppEmailSender;
 import com.sustainability.exception.ConflictException;
 import com.sustainability.exception.ResourceNotFoundException;
 import com.sustainability.goal.dto.CreateGoalRequest;
 import com.sustainability.goal.dto.GoalProgressResponse;
 import com.sustainability.goal.dto.GoalResponse;
+import com.sustainability.goal.entity.BaselineSource;
 import com.sustainability.goal.entity.Goal;
 import com.sustainability.goal.entity.GoalStatus;
 import com.sustainability.goal.repository.GoalRepository;
@@ -15,6 +19,8 @@ import com.sustainability.user.entity.User;
 import com.sustainability.user.repository.UserRepository;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.core.Authentication;
@@ -41,6 +47,8 @@ public class GoalService {
     private final UserRepository userRepository;
     private final AnalyticsRepository analyticsRepository;
     private final NotificationService notificationService;
+    private final UserBaselineRepository userBaselineRepository;
+    private final AppEmailSender appEmailSender;
     private final GoalProgressCalculator calculator = new GoalProgressCalculator();
 
     @Value("${app.goals.at-risk-ratio:1.00}")
@@ -55,10 +63,38 @@ public class GoalService {
         AnalyticsRepository analyticsRepository,
         NotificationService notificationService
     ) {
+        this(goalRepository, userRepository, analyticsRepository, notificationService, null, null);
+    }
+
+    public GoalService(
+        GoalRepository goalRepository,
+        UserRepository userRepository,
+        AnalyticsRepository analyticsRepository,
+        NotificationService notificationService,
+        ObjectProvider<UserBaselineRepository> userBaselineRepositoryProvider
+    ) {
+        this(goalRepository, userRepository, analyticsRepository, notificationService, userBaselineRepositoryProvider, null);
+    }
+
+    @Autowired
+    public GoalService(
+        GoalRepository goalRepository,
+        UserRepository userRepository,
+        AnalyticsRepository analyticsRepository,
+        NotificationService notificationService,
+        ObjectProvider<UserBaselineRepository> userBaselineRepositoryProvider,
+        ObjectProvider<AppEmailSender> appEmailSenderProvider
+    ) {
         this.goalRepository = goalRepository;
         this.userRepository = userRepository;
         this.analyticsRepository = analyticsRepository;
         this.notificationService = notificationService;
+        this.userBaselineRepository = userBaselineRepositoryProvider != null
+            ? userBaselineRepositoryProvider.getIfAvailable()
+            : null;
+        this.appEmailSender = appEmailSenderProvider != null
+            ? appEmailSenderProvider.getIfAvailable()
+            : null;
     }
 
     private User getAuthenticatedUser() {
@@ -100,26 +136,41 @@ public class GoalService {
         LocalDate baselineEnd = startDate;
 
         List<LocalDate> distinctDates = analyticsRepository.findDistinctLogDates(user.getId(), baselineStart, baselineEnd);
-        if (distinctDates.isEmpty()) {
-            throw new IllegalArgumentException("Log at least one activity in the last 30 days to establish your baseline before setting a goal.");
-        }
+        BigDecimal baselineDaily = null;
+        BaselineSource baselineSource = BaselineSource.HISTORY;
 
-        List<Object[]> rows = analyticsRepository.findCategoryTotals(user.getId(), baselineStart, baselineEnd);
-        BigDecimal windowTotal = BigDecimal.ZERO;
-        for (Object[] r : rows) {
-            BigDecimal val = (BigDecimal) r[1];
-            if (val != null) {
-                windowTotal = windowTotal.add(val);
+        if (distinctDates.size() < 7 && userBaselineRepository != null) {
+            Optional<UserBaseline> quizOpt = userBaselineRepository.findByUserId(user.getId());
+            if (quizOpt.isPresent() && quizOpt.get().getDailyKgEstimate() != null
+                && quizOpt.get().getDailyKgEstimate().compareTo(BigDecimal.ZERO) > 0) {
+                baselineDaily = quizOpt.get().getDailyKgEstimate().setScale(4, RoundingMode.HALF_UP);
+                baselineSource = BaselineSource.QUIZ;
             }
         }
 
-        if (windowTotal.compareTo(BigDecimal.ZERO) <= 0) {
-            throw new IllegalArgumentException("Your logged emissions in the last 30 days are zero. Log an activity with emissions before setting a reduction goal.");
+        if (baselineDaily == null) {
+            if (distinctDates.isEmpty()) {
+                throw new IllegalArgumentException("Log at least one activity in the last 30 days to establish your baseline before setting a goal.");
+            }
+
+            List<Object[]> rows = analyticsRepository.findCategoryTotals(user.getId(), baselineStart, baselineEnd);
+            BigDecimal windowTotal = BigDecimal.ZERO;
+            for (Object[] r : rows) {
+                BigDecimal val = (BigDecimal) r[1];
+                if (val != null) {
+                    windowTotal = windowTotal.add(val);
+                }
+            }
+
+            if (windowTotal.compareTo(BigDecimal.ZERO) <= 0) {
+                throw new IllegalArgumentException("Your logged emissions in the last 30 days are zero. Log an activity with emissions before setting a reduction goal.");
+            }
+
+            // Use 30-day average when 7+ distinct days are logged; otherwise average across logged days
+            int baselineDivisor = distinctDates.size() >= 7 ? 30 : distinctDates.size();
+            baselineDaily = windowTotal.divide(BigDecimal.valueOf(baselineDivisor), 4, RoundingMode.HALF_UP);
         }
 
-        // Use 30-day average when 7+ distinct days are logged; otherwise average across logged days
-        int baselineDivisor = distinctDates.size() >= 7 ? 30 : distinctDates.size();
-        BigDecimal baselineDaily = windowTotal.divide(BigDecimal.valueOf(baselineDivisor), 4, RoundingMode.HALF_UP);
         BigDecimal pct = request.targetReductionPct();
         BigDecimal factor = BigDecimal.ONE.subtract(pct.divide(new BigDecimal("100"), 4, RoundingMode.HALF_UP));
         BigDecimal targetDaily = baselineDaily.multiply(factor).setScale(4, RoundingMode.HALF_UP);
@@ -133,6 +184,7 @@ public class GoalService {
             .endDate(endDate)
             .periodDays((int) periodDays)
             .baselineDailyKg(baselineDaily)
+            .baselineSource(baselineSource)
             .targetDailyKg(targetDaily)
             .targetEmissionKgCo2e(allowanceTotal)
             .status(GoalStatus.ACTIVE)
@@ -144,20 +196,24 @@ public class GoalService {
     }
 
     @Transactional
+    public Optional<Goal> findActiveGoalForUser(Long userId, LocalDate today) {
+        Optional<Goal> activeOpt = goalRepository.findByUserIdAndStatus(userId, GoalStatus.ACTIVE);
+        if (activeOpt.isEmpty()) {
+            return Optional.empty();
+        }
+        Goal goal = activeOpt.get();
+        if (goal.getEndDate().isBefore(today)) {
+            finalizeGoal(goal, today);
+            return Optional.empty();
+        }
+        return Optional.of(goal);
+    }
+
+    @Transactional
     public GoalProgressResponse getActiveGoal() {
         User user = getAuthenticatedUser();
-        Optional<Goal> activeOpt = goalRepository.findByUserIdAndStatus(user.getId(), GoalStatus.ACTIVE);
-        if (activeOpt.isEmpty()) {
-            return null;
-        }
-
-        Goal goal = activeOpt.get();
-        if (goal.getEndDate().isBefore(LocalDate.now())) {
-            finalizeGoal(goal, LocalDate.now());
-            return null;
-        }
-
-        return evaluateGoalProgress(goal, LocalDate.now());
+        Optional<Goal> activeOpt = findActiveGoalForUser(user.getId(), LocalDate.now());
+        return activeOpt.map(goal -> evaluateGoalProgress(goal, LocalDate.now())).orElse(null);
     }
 
     @Transactional(readOnly = true)
@@ -246,6 +302,21 @@ public class GoalService {
                 goal,
                 "goal-achieved-" + goal.getId()
             );
+            if (appEmailSender != null) {
+                try {
+                    appEmailSender.sendGoalAchievedCongratsEmail(
+                        goal.getUser(),
+                        goal.getTitle(),
+                        goal.getTargetReductionPct(),
+                        actualTotal,
+                        allowanceTotal,
+                        start,
+                        end
+                    );
+                } catch (Exception ex) {
+                    log.warn("Failed to send goal achieved email for goal {}: {}", goal.getId(), ex.getMessage());
+                }
+            }
         } else {
             notificationService.createNotification(
                 goal.getUser(),
@@ -321,7 +392,8 @@ public class GoalService {
             allowance,
             g.getFinalTotalKg(),
             g.getCompletedAt(),
-            g.getCreatedAt()
+            g.getCreatedAt(),
+            g.getBaselineSource() != null ? g.getBaselineSource() : BaselineSource.HISTORY
         );
     }
 }

@@ -1,19 +1,30 @@
 import React, { useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useLocation } from 'react-router-dom';
 import useAuth from '../hooks/useAuth';
 import { validateEmail, validatePassword, validateName, validateConfirmPassword } from '../utils/validators';
 import InputField from '../components/common/InputField';
 import Button from '../components/common/Button';
 import Alert from '../components/common/Alert';
+import SegmentedControl from '../components/common/SegmentedControl';
 import GoogleContinueButton from '../components/auth/GoogleContinueButton';
 import { VayuMark } from '../components/common/VayuIcons';
+
+const ACCOUNT_OPTIONS = [
+  { value: 'USER', label: 'Personal User' },
+  { value: 'ORGANIZATION', label: 'Organization' }
+];
 
 export default function RegisterPage() {
   const { register } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
 
+  const [accountType, setAccountType] = useState(() =>
+    location.state?.accountType === 'ORGANIZATION' ? 'ORGANIZATION' : 'USER'
+  );
   const [form, setForm] = useState({
     name: '',
+    organizationName: '',
     email: '',
     password: '',
     confirmPassword: '',
@@ -24,8 +35,8 @@ export default function RegisterPage() {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    document.title = 'Create account | Vayu';
-  }, []);
+    document.title = accountType === 'ORGANIZATION' ? 'Register organization | Vayu' : 'Create account | Vayu';
+  }, [accountType]);
 
   function set(field) {
     return (e) => {
@@ -44,6 +55,12 @@ export default function RegisterPage() {
     const e = {};
     const nameErr = validateName(form.name);
     if (nameErr) e.name = nameErr;
+    if (accountType === 'ORGANIZATION') {
+      const trimmedOrg = form.organizationName.trim();
+      if (!trimmedOrg || trimmedOrg.length < 2 || trimmedOrg.length > 80) {
+        e.organizationName = 'Organization name must be between 2 and 80 characters.';
+      }
+    }
     const emailErr = validateEmail(form.email);
     if (emailErr) e.email = emailErr;
     const pwErr = validatePassword(form.password);
@@ -65,13 +82,18 @@ export default function RegisterPage() {
     setErrors({});
     setLoading(true);
     try {
-      await register({
+      const payload = {
         name: form.name.trim(),
         email: form.email.trim().toLowerCase(),
         password: form.password,
-        acceptedTerms: form.acceptedTerms
-      });
-      navigate('/dashboard', { replace: true });
+        acceptedTerms: form.acceptedTerms,
+        accountType
+      };
+      if (accountType === 'ORGANIZATION') {
+        payload.organizationName = form.organizationName.trim();
+      }
+      const data = await register(payload);
+      navigate(data?.user?.role === 'ORGANIZATION' ? '/org' : '/dashboard', { replace: true });
     } catch (err) {
       if (err?.fieldErrors && Array.isArray(err.fieldErrors) && err.fieldErrors.length > 0) {
         const fe = {};
@@ -100,10 +122,27 @@ export default function RegisterPage() {
         <div className="auth-card-mark" aria-hidden="true">
           <VayuMark size={20} />
         </div>
-        <h1 className="auth-title">Create account</h1>
+        <h1 className="auth-title">
+          {accountType === 'ORGANIZATION' ? 'Register organization' : 'Create account'}
+        </h1>
         <p className="auth-subtitle">
-          Track your daily carbon footprint with Vayu.
+          {accountType === 'ORGANIZATION'
+            ? 'Create an organization workspace to manage invite codes and monitor team emissions.'
+            : 'Track your daily carbon footprint with Vayu.'}
         </p>
+      </div>
+
+      <div style={{ display: 'flex', justifyContent: 'center', marginBottom: '16px' }}>
+        <SegmentedControl
+          options={ACCOUNT_OPTIONS}
+          value={accountType}
+          onChange={(val) => {
+            setAccountType(val);
+            setErrors({});
+            setServerError('');
+          }}
+          ariaLabel="Registration account type"
+        />
       </div>
 
       {serverError && (
@@ -114,7 +153,11 @@ export default function RegisterPage() {
 
       <GoogleContinueButton
         disabled={loading}
-        onSuccess={() => navigate('/dashboard', { replace: true })}
+        accountType={accountType}
+        organizationName={form.organizationName.trim()}
+        onSuccess={(data) =>
+          navigate(data?.user?.role === 'ORGANIZATION' ? '/org' : '/dashboard', { replace: true })
+        }
         onError={(msg) => setServerError(msg)}
       />
 
@@ -135,9 +178,21 @@ export default function RegisterPage() {
       </div>
 
       <form onSubmit={handleSubmit} noValidate>
+        {accountType === 'ORGANIZATION' && (
+          <InputField
+            id="organizationName"
+            label="Organization name"
+            type="text"
+            value={form.organizationName}
+            onChange={set('organizationName')}
+            error={errors.organizationName}
+            autoComplete="organization"
+            required
+          />
+        )}
         <InputField
           id="name"
-          label="Full name"
+          label={accountType === 'ORGANIZATION' ? 'Contact person name' : 'Full name'}
           type="text"
           value={form.name}
           onChange={set('name')}
@@ -147,7 +202,7 @@ export default function RegisterPage() {
         />
         <InputField
           id="email"
-          label="Email address"
+          label={accountType === 'ORGANIZATION' ? 'Organization email' : 'Email address'}
           type="email"
           value={form.email}
           onChange={set('email')}
@@ -207,13 +262,13 @@ export default function RegisterPage() {
         </div>
 
         <Button type="submit" variant="primary" loading={loading} fullWidth>
-          Create account
+          {accountType === 'ORGANIZATION' ? 'Create organization account' : 'Create account'}
         </Button>
       </form>
 
       <div className="auth-links">
         <span>Already have an account?</span>{' '}
-        <Link to="/login">Sign in</Link>
+        <Link to="/login" state={{ accountType }}>Sign in</Link>
       </div>
     </div>
   );

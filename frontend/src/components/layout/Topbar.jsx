@@ -41,8 +41,10 @@ export default function Topbar({ onMenuToggle, sidebarOpen = false }) {
     '/insights': t('nav.analytics'),
     '/recommendations': t('nav.recommendations'),
     '/leaderboard': t('nav.leaderboard'),
+    '/trophies': t('nav.trophies'),
     '/profile': t('nav.profile'),
-    '/settings': t('nav.settings')
+    '/settings': t('nav.settings'),
+    '/support': t('nav.support')
   };
 
   useEffect(() => {

@@ -12,6 +12,7 @@ import {
   ShieldCheckIcon,
   AwardIcon,
   HistoryIcon,
+  FileTextIcon,
   LockIcon,
   SunIcon,
   MoonIcon
@@ -48,6 +49,11 @@ const ADMIN_NAV_ITEMS = [
     path: '/admin/organizations',
     label: 'Organizations',
     icon: <ShieldCheckIcon size={16} className="sidebar-icon" />
+  },
+  {
+    path: '/admin/support',
+    label: 'Support',
+    icon: <FileTextIcon size={16} className="sidebar-icon" />
   },
   {
     path: '/admin/audit-log',

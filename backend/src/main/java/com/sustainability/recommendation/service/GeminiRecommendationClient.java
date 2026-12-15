@@ -41,6 +41,20 @@ public class GeminiRecommendationClient {
         String errorMessage
     ) {}
 
+    public record StructuredJsonResult(
+        boolean success,
+        JsonNode json,
+        String errorMessage
+    ) {}
+
+    public record ChatMessageTurn(String role, String text) {}
+
+    public record ChatTextResult(
+        boolean success,
+        String reply,
+        String errorMessage
+    ) {}
+
     private final AppProperties appProperties;
     private final ObjectMapper objectMapper;
     private final HttpClient httpClient;
@@ -139,13 +153,33 @@ public class GeminiRecommendationClient {
         List<RecommendationItemDto> topItems,
         UserPreference preference
     ) {
+        String prompt = buildPrompt(days, totalKgCo2e, categoryTotals, topItems, preference);
+        StructuredJsonResult raw = generateJsonFromParts(
+            List.of(Map.of("text", prompt)),
+            0.4,
+            "Gemini API key is not configured. Add GEMINI_API_KEY in .env or app.gemini.api-key in application.properties to enable AI recommendations.",
+            "Showing standard rule-based tips."
+        );
+        if (!raw.success()) {
+            return new GeminiResult(false, null, Collections.emptyList(), raw.errorMessage());
+        }
+        return parseRecommendationsNode(raw.json());
+    }
+
+    public StructuredJsonResult generateJsonFromParts(
+        List<Map<String, Object>> parts,
+        double temperature,
+        String missingKeyMessage,
+        String fallbackSuffix
+    ) {
         String apiKey = resolveApiKey();
         if (apiKey.isEmpty()) {
-            return new GeminiResult(
+            return new StructuredJsonResult(
                 false,
                 null,
-                Collections.emptyList(),
-                "Gemini API key is not configured. Add GEMINI_API_KEY in .env or app.gemini.api-key in application.properties to enable AI recommendations."
+                (missingKeyMessage != null && !missingKeyMessage.isBlank())
+                    ? missingKeyMessage
+                    : "Gemini API key is not configured. Add GEMINI_API_KEY in .env."
             );
         }
 
@@ -157,16 +191,15 @@ public class GeminiRecommendationClient {
         String trimmedBase = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
 
         try {
-            String prompt = buildPrompt(days, totalKgCo2e, categoryTotals, topItems, preference);
             Map<String, Object> requestBody = new LinkedHashMap<>();
             requestBody.put("contents", List.of(
                 Map.of(
                     "role", "user",
-                    "parts", List.of(Map.of("text", prompt))
+                    "parts", parts
                 )
             ));
             requestBody.put("generationConfig", Map.of(
-                "temperature", 0.4,
+                "temperature", temperature,
                 "responseMimeType", "application/json"
             ));
 
@@ -182,23 +215,130 @@ public class GeminiRecommendationClient {
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 log.warn("Gemini API returned HTTP status {} for model {}", response.statusCode(), model);
                 String detail = extractApiError(response.body());
-                return new GeminiResult(
+                return new StructuredJsonResult(
                     false,
                     null,
-                    Collections.emptyList(),
                     "Gemini API request failed (HTTP " + response.statusCode() + ")" + (detail != null ? ": " + detail : ".")
                 );
             }
 
-            return parseGeminiResponse(response.body());
+            JsonNode parsed = extractJsonFromGeminiBody(response.body());
+            if (parsed == null) {
+                return new StructuredJsonResult(false, null, "Could not parse Gemini response." + suffixPart(fallbackSuffix));
+            }
+            return new StructuredJsonResult(true, parsed, null);
         } catch (InterruptedException ex) {
             Thread.currentThread().interrupt();
             log.warn("Gemini API call was interrupted: {}", ex.getMessage());
-            return new GeminiResult(false, null, Collections.emptyList(), "Gemini request was interrupted. Showing standard rule-based tips.");
+            return new StructuredJsonResult(false, null, "Gemini request was interrupted." + suffixPart(fallbackSuffix));
         } catch (Exception ex) {
             log.warn("Gemini API call failed: {}", ex.getMessage());
-            return new GeminiResult(false, null, Collections.emptyList(), "Could not reach Gemini API right now. Showing standard rule-based tips.");
+            return new StructuredJsonResult(false, null, "Could not reach Gemini API right now." + suffixPart(fallbackSuffix));
         }
+    }
+
+    public ChatTextResult generateChatReply(
+        String systemInstruction,
+        List<ChatMessageTurn> history,
+        String userMessage
+    ) {
+        String apiKey = resolveApiKey();
+        if (apiKey.isEmpty()) {
+            return new ChatTextResult(false, null, "Gemini API key is not configured.");
+        }
+
+        String model = resolveModel();
+        String baseUrl = cleanValue(appProperties.getGemini().getBaseUrl());
+        if (baseUrl.isEmpty()) {
+            baseUrl = DEFAULT_BASE_URL;
+        }
+        String trimmedBase = baseUrl.endsWith("/") ? baseUrl.substring(0, baseUrl.length() - 1) : baseUrl;
+
+        try {
+            List<Map<String, Object>> contents = new ArrayList<>();
+            if (history != null) {
+                int start = Math.max(0, history.size() - 10);
+                for (int i = start; i < history.size(); i++) {
+                    ChatMessageTurn turn = history.get(i);
+                    if (turn == null || turn.text() == null || turn.text().isBlank()) continue;
+                    String role = "model".equalsIgnoreCase(turn.role()) || "assistant".equalsIgnoreCase(turn.role())
+                        ? "model"
+                        : "user";
+                    contents.add(Map.of(
+                        "role", role,
+                        "parts", List.of(Map.of("text", turn.text().trim()))
+                    ));
+                }
+            }
+            contents.add(Map.of(
+                "role", "user",
+                "parts", List.of(Map.of("text", userMessage.trim()))
+            ));
+
+            Map<String, Object> requestBody = new LinkedHashMap<>();
+            if (systemInstruction != null && !systemInstruction.isBlank()) {
+                requestBody.put("systemInstruction", Map.of(
+                    "parts", List.of(Map.of("text", systemInstruction))
+                ));
+            }
+            requestBody.put("contents", contents);
+            requestBody.put("generationConfig", Map.of(
+                "temperature", 0.5,
+                "maxOutputTokens", 700
+            ));
+
+            String jsonPayload = objectMapper.writeValueAsString(requestBody);
+            HttpResponse<String> response = sendGenerateRequest(trimmedBase, model, apiKey, jsonPayload);
+            if (response.statusCode() == 404 && !DEFAULT_MODEL.equalsIgnoreCase(model)) {
+                response = sendGenerateRequest(trimmedBase, DEFAULT_MODEL, apiKey, jsonPayload);
+            }
+            if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                String detail = extractApiError(response.body());
+                return new ChatTextResult(false, null, "Gemini API failed (HTTP " + response.statusCode() + ")" + (detail != null ? ": " + detail : "."));
+            }
+
+            String text = extractPlainTextFromGeminiBody(response.body());
+            if (text == null || text.isBlank()) {
+                return new ChatTextResult(false, null, "Gemini returned an empty reply.");
+            }
+            return new ChatTextResult(true, text.trim(), null);
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            return new ChatTextResult(false, null, "Gemini chat request was interrupted.");
+        } catch (Exception ex) {
+            log.warn("Gemini chat request failed: {}", ex.getMessage());
+            return new ChatTextResult(false, null, "Could not reach Gemini API right now.");
+        }
+    }
+
+    private String extractPlainTextFromGeminiBody(String rawBody) {
+        try {
+            JsonNode root = objectMapper.readTree(rawBody);
+            JsonNode candidates = root.path("candidates");
+            if (!candidates.isArray() || candidates.isEmpty()) {
+                return null;
+            }
+            JsonNode parts = candidates.get(0).path("content").path("parts");
+            if (!parts.isArray()) {
+                return null;
+            }
+            for (JsonNode part : parts) {
+                if (part.path("thought").asBoolean(false)) {
+                    continue;
+                }
+                String text = part.path("text").asText("");
+                if (!text.isBlank()) {
+                    return text;
+                }
+            }
+            return null;
+        } catch (Exception ex) {
+            return null;
+        }
+    }
+
+    private String suffixPart(String suffix) {
+        return (suffix != null && !suffix.isBlank()) ? " " + suffix.trim() : "";
     }
 
     private HttpResponse<String> sendGenerateRequest(
@@ -284,12 +424,12 @@ public class GeminiRecommendationClient {
         return sb.toString();
     }
 
-    private GeminiResult parseGeminiResponse(String rawBody) {
+    private JsonNode extractJsonFromGeminiBody(String rawBody) {
         try {
             JsonNode root = objectMapper.readTree(rawBody);
             JsonNode candidates = root.path("candidates");
             if (!candidates.isArray() || candidates.isEmpty()) {
-                return new GeminiResult(false, null, Collections.emptyList(), "Gemini returned an empty response. Showing standard rule-based tips.");
+                return null;
             }
 
             JsonNode parts = candidates.get(0).path("content").path("parts");
@@ -309,10 +449,18 @@ public class GeminiRecommendationClient {
 
             String cleanedJson = stripCodeFences(text);
             if (cleanedJson.isEmpty()) {
-                return new GeminiResult(false, null, Collections.emptyList(), "Gemini returned no text content. Showing standard rule-based tips.");
+                return null;
             }
 
-            JsonNode parsed = objectMapper.readTree(cleanedJson);
+            return objectMapper.readTree(cleanedJson);
+        } catch (Exception ex) {
+            log.warn("Failed to parse Gemini JSON response: {}", ex.getMessage());
+            return null;
+        }
+    }
+
+    private GeminiResult parseRecommendationsNode(JsonNode parsed) {
+        try {
             String summary = sanitizeText(parsed.path("summary").asText(null));
 
             List<AiRecommendationDto> list = new ArrayList<>();

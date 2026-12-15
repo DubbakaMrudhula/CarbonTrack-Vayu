@@ -70,4 +70,15 @@ public interface ActivityLogRepository extends JpaRepository<ActivityLog, Long> 
 
     @EntityGraph(attributePaths = {"emissionFactor"})
     List<ActivityLog> findByUserIdAndLogDateBetweenOrderByLogDateAscIdAsc(Long userId, LocalDate from, LocalDate to);
+
+    @Query("SELECT COALESCE(SUM(a.emissionKgCo2e), 0) FROM ActivityLog a " +
+           "WHERE a.user.id = :userId AND a.logDate >= :from AND a.logDate <= :to")
+    BigDecimal sumEmissionsByUserIdBetween(
+        @Param("userId") Long userId,
+        @Param("from") LocalDate from,
+        @Param("to") LocalDate to
+    );
+
+    @Query("SELECT COALESCE(SUM(a.emissionKgCo2e), 0) FROM ActivityLog a WHERE a.user.id = :userId")
+    BigDecimal sumAllEmissionsByUserId(@Param("userId") Long userId);
 }
